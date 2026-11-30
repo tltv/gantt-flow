@@ -26,10 +26,10 @@ gantt.addStep(step);
 
 ## Current date and time
 
-By default, the current day is highlighted in the timeline and a vertical line marks the current time in the content area. The line moves as time passes. To turn it off:
+Gantt can highlight the current day in the timeline and draw a vertical line at the current time in the content area. The line moves as time passes. This feature is off by default. To turn it on:
 
 ```java
-gantt.setCurrentTimeVisible(false);
+gantt.setCurrentTimeVisible(true);
 ```
 
 # Dependencies

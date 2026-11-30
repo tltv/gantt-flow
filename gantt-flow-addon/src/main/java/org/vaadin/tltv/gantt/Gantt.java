@@ -379,10 +379,10 @@ public class Gantt extends Component implements HasSize {
 	/**
 	 * Get current date and time indicator visibility flag based on the web
 	 * component's <code>currentTimeVisible</code> property. Default is
-	 * <code>true</code>.
+	 * <code>false</code>.
 	 */
 	public boolean isCurrentTimeVisible() {
-		return getElement().getProperty("currentTimeVisible", true);
+		return getElement().getProperty("currentTimeVisible", false);
 	}
 
 	public void setMovableSteps(boolean enabled) {

@@ -91,8 +91,8 @@ import tools.jackson.databind.node.ArrayNode;
  * components.
  */
 @Tag("gantt-element")
-@NpmPackage(value = "tltv-gantt-element", version = "1.0.33")
-@NpmPackage(value = "tltv-timeline-element", version = "1.0.20")
+@NpmPackage(value = "tltv-gantt-element", version = "1.0.34")
+@NpmPackage(value = "tltv-timeline-element", version = "1.0.22")
 @NpmPackage(value = "date-fns", version = "4.1.0") // remove when tltv-gantt-element>1.0.30
 @NpmPackage(value = "date-fns-tz", version = "3.0.0") // remove when tltv-gantt-element>1.0.30
 @JsModule("tltv-gantt-element/dist/src/gantt-element.js")
@@ -362,6 +362,27 @@ public class Gantt extends Component implements HasSize {
 	 */
 	public boolean isMonthRowVisible() {
 		return getElement().getProperty("monthRowVisible", true);
+	}
+
+	/**
+	 * Set visibility of the current date and time indicators. When visible, the
+	 * current day is highlighted in the timeline and a vertical line is drawn in
+	 * the content at the current time. Maps to the web component's
+	 * <code>currentTimeVisible</code> property.
+	 *
+	 * @param visible <code>true</code> to show current date and time indicators
+	 */
+	public void setCurrentTimeVisible(boolean visible) {
+		getElement().setProperty("currentTimeVisible", visible);
+	}
+
+	/**
+	 * Get current date and time indicator visibility flag based on the web
+	 * component's <code>currentTimeVisible</code> property. Default is
+	 * <code>true</code>.
+	 */
+	public boolean isCurrentTimeVisible() {
+		return getElement().getProperty("currentTimeVisible", true);
 	}
 
 	public void setMovableSteps(boolean enabled) {

@@ -24,6 +24,14 @@ gantt.addStep(step);
 
 ```
 
+## Current date and time
+
+By default, the current day is highlighted in the timeline and a vertical line marks the current time in the content area. The line moves as time passes. To turn it off:
+
+```java
+gantt.setCurrentTimeVisible(false);
+```
+
 # Dependencies
 
 Main component class `org.vaadin.tltv.gantt.Gantt` is a Java wrapper for `tltv-gantt-element` web component. This requires two dependecies:

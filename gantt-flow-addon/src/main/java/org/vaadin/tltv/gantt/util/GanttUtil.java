@@ -68,7 +68,7 @@ public class GanttUtil {
 
 	/**
 	 * Reset given datetime to minimum for the given resolution. Truncates to {@link
-	 * ChronoUnit#DAYS} for Day, Week, Month and Year resoutions. Truncates to {@link
+	 * ChronoUnit#DAYS} for Day and Week resoutions. Truncates to {@link
 	 * ChronoUnit#HOURS} for
 	 * Hour resoution.
 	 * 
@@ -88,8 +88,7 @@ public class GanttUtil {
 
 	/**
 	 * Reset given datetime to timeline maximum for the given resolution. Truncates
-	 * or adds to last second of the day for Day, Week, Month and Year
-	 * resoutions. Truncates or
+	 * or adds to last second of the day for Day and Week resoutions. Truncates or
 	 * adds to last second of hour for
 	 * Hour resoution. Maximum can be <code>exclusive</code> which means that given
 	 * date or hour is either excluded with a <code>true</code> or included with

@@ -24,16 +24,6 @@ gantt.addStep(step);
 
 ```
 
-# Resolutions
-
-The timeline supports `Hour`, `Day`, `Week`, `Month` and `Year` resolutions (`org.vaadin.tltv.gantt.model.Resolution`). Use `setStartDateTime`/`setEndDateTime` with `Hour` resolution and `setStartDate`/`setEndDate` with the others.
-
-```java
-gantt.setResolution(Resolution.Month);
-gantt.setStartDate(LocalDate.of(2026, 1, 1));
-gantt.setEndDate(LocalDate.of(2027, 12, 31));
-```
-
 # Dependencies
 
 Main component class `org.vaadin.tltv.gantt.Gantt` is a Java wrapper for `tltv-gantt-element` web component. This requires two dependecies:

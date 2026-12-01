@@ -84,7 +84,7 @@ import tools.jackson.databind.node.ArrayNode;
  * individual step can be divided in multiple substeps. Steps are movable and
  * resizable by mouse/touch devices and API gives control to
  * insert/update/remove steps programmatically. Steps are shown on a timeline
- * which has Day, Week and Hour resolutions. Resolution, date range, language
+ * which has Hour, Day, Week, Month and Year resolutions. Resolution, date range, language
  * and timezone can be changed with the public API.
  * <p>
  * Gantt component uses 'tltv-gantt-element' and 'tltv'timeline.element' web
@@ -157,8 +157,9 @@ public class Gantt extends Component implements HasSize {
 
 	/**
 	 * Set new timeline resolution. Allowed resolutions are
-	 * {@link Resolution#Hour}, {@link Resolution#Day} and
-	 * {@link Resolution#Week}.
+	 * {@link Resolution#Hour}, {@link Resolution#Day},
+	 * {@link Resolution#Week}, {@link Resolution#Month} and
+	 * {@link Resolution#Year}.
 	 *
 	 * @param resolution {@link Resolution} enum. Not null.
 	 */
@@ -226,8 +227,9 @@ public class Gantt extends Component implements HasSize {
 	}
 
 	/**
-	 * Set start date of the timeline. Call this only with {@link Resolution#Day}
-	 * and {@link Resolution#Week}.
+	 * Set start date of the timeline. Call this only with {@link Resolution#Day},
+	 * {@link Resolution#Week}, {@link Resolution#Month} and
+	 * {@link Resolution#Year}.
 	 * 
 	 * @param startDate Inclusive {@link LocaDate}. Not null.
 	 */
@@ -271,8 +273,9 @@ public class Gantt extends Component implements HasSize {
 	}
 
 	/**
-	 * Set end date of the timeline. Call this only with {@link Resolution#Day}
-	 * and {@link Resolution#Week}.
+	 * Set end date of the timeline. Call this only with {@link Resolution#Day},
+	 * {@link Resolution#Week}, {@link Resolution#Month} and
+	 * {@link Resolution#Year}.
 	 * 
 	 * @param endDate Inclusive {@link LocaDate}. Not null.
 	 */

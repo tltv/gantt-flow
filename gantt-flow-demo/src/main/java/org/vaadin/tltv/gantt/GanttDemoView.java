@@ -499,6 +499,13 @@ public class GanttDemoView extends VerticalLayout {
 		});
 		showMonth.setCheckable(true);
 		showMonth.setChecked(gantt.isMonthRowVisible());
+
+		MenuItem showCurrentTime = menuView.getSubMenu().addItem("Show current time");
+		showCurrentTime.addClickListener(event -> {
+			gantt.setCurrentTimeVisible(event.getSource().isChecked());
+		});
+		showCurrentTime.setCheckable(true);
+		showCurrentTime.setChecked(gantt.isCurrentTimeVisible());
 		
 		MenuItem showCaptionGrid = menuView.getSubMenu().addItem("Show Caption Grid");
 		MenuItem showCaptionTreeGrid = menuView.getSubMenu().addItem("Show Caption TreeGrid");

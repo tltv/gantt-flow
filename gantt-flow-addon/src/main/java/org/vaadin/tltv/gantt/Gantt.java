@@ -91,9 +91,8 @@ import tools.jackson.databind.node.ArrayNode;
  * components.
  */
 @Tag("gantt-element")
-// TODO bump to releases supporting Month and Year resolutions when published
-@NpmPackage(value = "tltv-gantt-element", version = "1.0.34")
-@NpmPackage(value = "tltv-timeline-element", version = "1.0.23")
+@NpmPackage(value = "tltv-gantt-element", version = "1.0.35")
+@NpmPackage(value = "tltv-timeline-element", version = "1.0.24")
 @NpmPackage(value = "date-fns", version = "4.1.0") // remove when tltv-gantt-element>1.0.30
 @NpmPackage(value = "date-fns-tz", version = "3.0.0") // remove when tltv-gantt-element>1.0.30
 @JsModule("tltv-gantt-element/dist/src/gantt-element.js")

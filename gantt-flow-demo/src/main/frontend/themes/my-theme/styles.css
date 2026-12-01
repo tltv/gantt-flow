@@ -1,3 +1,15 @@
+html[theme~="dark"] {
+    --timeline-row-background: var(--lumo-shade-70pct);
+    --timeline-col-background-color: var(--lumo-shade-70pct);
+    --timeline-col-weekend: var(--lumo-shade-40pct);
+    --timeline-row-even-background: var(--lumo-shade-10pct);
+    --timeline-col-even-background: var(--lumo-shade-10pct);
+}
+
+html[theme~="dark"] gantt-element {
+    --grid-line-color: rgba(180, 205, 238, 0.23);
+}
+
 gantt-element > gantt-step-element {
     margin-top: 5px;
     margin-bottom: 5px;

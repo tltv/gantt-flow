@@ -22,5 +22,17 @@ public enum Resolution {
     /**
      * Hour resolution divides the timeline in hour blocks.
      */
-    Hour
+    Hour,
+
+    /**
+     * Month resolution divides the timeline in month blocks making it clearer
+     * to represent several months or few years long steps.
+     */
+    Month,
+
+    /**
+     * Year resolution divides the timeline in year blocks making it clearer to
+     * represent several years long steps.
+     */
+    Year
 }

@@ -3,6 +3,14 @@ name: Publish
 # Runs when a version tag is pushed, e.g.:
 #   git tag 25.1.0 && git push origin 25.1.0
 # The tag must match the <version> in gantt-flow-addon/pom.xml.
+#
+# Publishes io.github.tltv:gantt-flow-addon to Maven Central. Vaadin Directory
+# picks up new versions from Maven Central automatically.
+#
+# Required secrets:
+#   CENTRAL_USERNAME, CENTRAL_PASSWORD  Central Portal user token
+#   GPG_PRIVATE_KEY                     armored private signing key
+#   GPG_PASSPHRASE                      passphrase of the signing key
 on:
   push:
     tags:
@@ -30,45 +38,60 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+          server-id: central
+          server-username: CENTRAL_USERNAME
+          server-password: CENTRAL_PASSWORD
+          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
+          gpg-passphrase: MAVEN_GPG_PASSPHRASE
 
       - name: Check tag matches pom.xml version
         run: |
           POM_VERSION=$(mvn -B -q help:evaluate -Dexpression=project.version -DforceStdout)
+          GROUP_ID=$(mvn -B -q help:evaluate -Dexpression=project.groupId -DforceStdout)
           if [ "$GITHUB_REF_NAME" != "$POM_VERSION" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match pom.xml version $POM_VERSION"
             exit 1
           fi
           if [[ "$POM_VERSION" == *-SNAPSHOT ]]; then
-            echo "::error::Vaadin Directory does not accept SNAPSHOT versions"
+            echo "::error::SNAPSHOT versions cannot be released"
             exit 1
           fi
           echo "VERSION=$POM_VERSION" >> "$GITHUB_ENV"
+          echo "GROUP_ID=$GROUP_ID" >> "$GITHUB_ENV"
 
-      # Builds, runs tests and creates the Vaadin Directory zip.
-      - name: Build, test and package
-        run: mvn -B clean install -Pdirectory
+      # Builds, tests and signs the Maven Central artifacts.
+      - name: Build, test and sign
+        env:
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: mvn -B clean install -Prelease
 
       - name: Compile demo against the add-on
         working-directory: ./gantt-flow-demo
         run: mvn -B clean compile -DskipTests
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: gantt-flow-addon-${{ env.VERSION }}
-          path: gantt-flow-addon/target/gantt-flow-addon-${{ env.VERSION }}.zip
+      # Skips deploying if this version is already on Maven Central, so a
+      # re-run after a failed release step is safe.
+      - name: Publish to Maven Central
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          URL="https://repo1.maven.org/maven2/${GROUP_ID//.//}/gantt-flow-addon/$VERSION/gantt-flow-addon-$VERSION.pom"
+          if curl -sfI "$URL" >/dev/null; then
+            echo "$GROUP_ID:gantt-flow-addon:$VERSION is already on Maven Central, skipping."
+          else
+            mvn -B clean deploy -Prelease -DskipTests
+          fi
 
-      # Attaches the Directory zip to the release so it can be uploaded
-      # at https://vaadin.com/directory/my-components.
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ZIP="target/gantt-flow-addon-$VERSION.zip"
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            echo "Release $GITHUB_REF_NAME already exists, updating the zip."
-            gh release upload "$GITHUB_REF_NAME" "$ZIP" --clobber
+            echo "Release $GITHUB_REF_NAME already exists, skipping."
           else
             PRERELEASE=""
             if [[ "$VERSION" == *-* ]]; then PRERELEASE="--prerelease"; fi
-            gh release create "$GITHUB_REF_NAME" "$ZIP" --generate-notes --verify-tag $PRERELEASE
+            gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag $PRERELEASE
           fi

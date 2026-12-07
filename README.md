@@ -69,9 +69,9 @@ Building the component and demo in production mode and running it:
 2. `cd gantt-flow-demo`
 3. Run `mvn jetty:run-war`
 
-Building deliverable for Vaadin Directory:
-1. `cd gantt-flow-addon`
-2. Run `mvn clean install -Pdirectory`
+Releasing:
+1. Set the release version in the poms and commit.
+2. Push a matching tag, e.g. `git tag 25.1.0 && git push origin 25.1.0`. The Publish workflow builds, tests and publishes `io.github.tltv:gantt-flow-addon` to Maven Central, and Vaadin Directory picks up the new version from there.
 
 ## License
 MIT - Tomi Virtanen

@@ -91,8 +91,8 @@ import tools.jackson.databind.node.ArrayNode;
  * components.
  */
 @Tag("gantt-element")
-@NpmPackage(value = "tltv-gantt-element", version = "1.0.37")
-@NpmPackage(value = "tltv-timeline-element", version = "1.0.26")
+@NpmPackage(value = "tltv-gantt-element", version = "1.1.0")
+@NpmPackage(value = "tltv-timeline-element", version = "1.1.2")
 @JsModule("tltv-gantt-element/dist/src/gantt-element.js")
 @CssImport(value = "gantt-grid.css", themeFor = "vaadin-grid")
 public class Gantt extends Component implements HasSize {
@@ -1308,7 +1308,7 @@ public class Gantt extends Component implements HasSize {
 			captionGridDataChangeListener.remove();
 			captionGridColumnResizeListener.remove();
 			getElement().executeJs("this.registerScrollElement(null)");
-			getElement().executeJs("this._container.style.overflowX = 'auto';");
+			getElement().executeJs("this.alwaysShowHorizontalScrollbar = false;");
 			captionGrid = null;
 		}
 	}
@@ -1339,14 +1339,14 @@ public class Gantt extends Component implements HasSize {
 		}
 		getElement().executeJs(
 				"""
-				let self = this; 
-				this.updateComplete.then(() => {
-						$0.style.setProperty('--gantt-caption-grid-header-height', self._timeline.clientHeight+'px');
+				let self = this;
+				this.updateComplete.then(() => this.getTimeline()).then(timeline => {
+						$0.style.setProperty('--gantt-caption-grid-header-height', timeline.clientHeight+'px');
 						$0.$.table.style.width='calc(100% + '+self.scrollbarWidth+'px'; 
 						const left = $0.$.table.scrollLeft > 0; 
 						const right = $0.$.table.scrollLeft < $0.$.table.scrollWidth - $0.$.table.clientWidth; 
 						const gridOverflowX = left || right; 
-						this._container.style.overflowX = (gridOverflowX) ? 'scroll' : 'auto'; 
+						self.alwaysShowHorizontalScrollbar = gridOverflowX;
 						if(self.isContentOverflowingHorizontally() && !gridOverflowX) { 
 							$0.$.scroller.style.height = 'calc(100% - ' + self.scrollbarWidth + 'px)';
 							$0.$.scroller.style.minHeight = $0.$.scroller.style.height;

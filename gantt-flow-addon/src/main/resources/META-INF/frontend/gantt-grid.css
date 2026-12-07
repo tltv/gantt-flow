@@ -1,0 +1,22 @@
+vaadin-grid.gantt-caption-grid {
+	border-top: 0;
+	border-bottom: 0;
+}
+
+vaadin-grid.gantt-caption-grid::part(row),
+vaadin-grid.gantt-caption-grid::part(body-cell) {
+	min-height: var(--gantt-caption-grid-row-height);
+	height: var(--gantt-caption-grid-row-height);
+}
+
+vaadin-grid.gantt-caption-grid:not([theme~='no-row-borders'])::part(first-row),
+vaadin-grid.gantt-caption-grid:not([theme~='no-row-borders'])::part(first-row-cell) {
+	min-height: calc(var(--gantt-caption-grid-row-height) - var(--_lumo-grid-border-width));
+	height: calc(var(--gantt-caption-grid-row-height) - var(--_lumo-grid-border-width));
+}
+
+vaadin-grid.gantt-caption-grid::part(header-row),
+vaadin-grid.gantt-caption-grid::part(header-cell) {
+	min-height: var(--gantt-caption-grid-header-height);
+	height: var(--gantt-caption-grid-header-height);
+}

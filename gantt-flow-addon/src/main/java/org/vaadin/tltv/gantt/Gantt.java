@@ -94,7 +94,7 @@ import tools.jackson.databind.node.ArrayNode;
 @NpmPackage(value = "tltv-gantt-element", version = "1.1.0")
 @NpmPackage(value = "tltv-timeline-element", version = "1.1.2")
 @JsModule("tltv-gantt-element/dist/src/gantt-element.js")
-@CssImport(value = "gantt-grid.css", themeFor = "vaadin-grid")
+@CssImport("./gantt-grid.css")
 public class Gantt extends Component implements HasSize {
 
 	private Grid<Step> captionGrid;
@@ -1064,7 +1064,7 @@ public class Gantt extends Component implements HasSize {
 			grid.getLazyDataView().refreshAll();
 			refreshForHorizontalScrollbar();
 		});
-		getElement().executeJs("this.registerScrollElement($0.$.table)", grid);
+		registerCaptionGridScrollElement(grid);
 		refreshForHorizontalScrollbar();
 		return grid;
 	}
@@ -1122,7 +1122,7 @@ public class Gantt extends Component implements HasSize {
 			grid.getDataProvider().refreshAll();
 			refreshForHorizontalScrollbar();
 		});
-		getElement().executeJs("this.registerScrollElement($0.$.table)", grid);
+		registerCaptionGridScrollElement(grid);
 		refreshForHorizontalScrollbar();
 		return grid;
 	}
@@ -1332,7 +1332,17 @@ public class Gantt extends Component implements HasSize {
 	public TreeGrid<Step> getCaptionTreeGrid() {
 		return captionGrid instanceof TreeGrid ? (TreeGrid<Step>) captionGrid : null;
 	}
-	
+
+	private void registerCaptionGridScrollElement(Grid<Step> grid) {
+		getElement().executeJs(
+				"""
+				$0.$.scroller.style.overflow = 'hidden';
+				$0.$.table.style.overflowY = 'scroll';
+				$0.$.table.style.paddingBottom = '1px';
+				this.registerScrollElement($0.$.table);
+				""", grid);
+	}
+
 	private void refreshForHorizontalScrollbar() {
 		if(captionGrid == null) {
 			return;

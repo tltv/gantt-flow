@@ -1,0 +1,74 @@
+name: Publish
+
+# Runs when a version tag is pushed, e.g.:
+#   git tag 25.1.0 && git push origin 25.1.0
+# The tag must match the <version> in gantt-flow-addon/pom.xml.
+on:
+  push:
+    tags:
+      - '[0-9]*'
+
+permissions:
+  contents: write   # create the GitHub release
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ./gantt-flow-addon
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Check tag matches pom.xml version
+        run: |
+          POM_VERSION=$(mvn -B -q help:evaluate -Dexpression=project.version -DforceStdout)
+          if [ "$GITHUB_REF_NAME" != "$POM_VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match pom.xml version $POM_VERSION"
+            exit 1
+          fi
+          if [[ "$POM_VERSION" == *-SNAPSHOT ]]; then
+            echo "::error::Vaadin Directory does not accept SNAPSHOT versions"
+            exit 1
+          fi
+          echo "VERSION=$POM_VERSION" >> "$GITHUB_ENV"
+
+      # Builds, runs tests and creates the Vaadin Directory zip.
+      - name: Build, test and package
+        run: mvn -B clean install -Pdirectory
+
+      - name: Compile demo against the add-on
+        working-directory: ./gantt-flow-demo
+        run: mvn -B clean compile -DskipTests
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gantt-flow-addon-${{ env.VERSION }}
+          path: gantt-flow-addon/target/gantt-flow-addon-${{ env.VERSION }}.zip
+
+      # Attaches the Directory zip to the release so it can be uploaded
+      # at https://vaadin.com/directory/my-components.
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ZIP="target/gantt-flow-addon-$VERSION.zip"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists, updating the zip."
+            gh release upload "$GITHUB_REF_NAME" "$ZIP" --clobber
+          else
+            PRERELEASE=""
+            if [[ "$VERSION" == *-* ]]; then PRERELEASE="--prerelease"; fi
+            gh release create "$GITHUB_REF_NAME" "$ZIP" --generate-notes --verify-tag $PRERELEASE
+          fi

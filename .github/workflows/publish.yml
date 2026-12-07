@@ -37,7 +37,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
+          # No dependency cache: never reuse files from other runs in a job
+          # that has the signing key and Central token.
           server-id: central
           server-username: CENTRAL_USERNAME
           server-password: CENTRAL_PASSWORD

@@ -45,7 +45,19 @@ Timeline element and gantt element depends on following libraries:
 
 # Install
 
-Latest version and instructions are availabe in Vaadin Directory: https://vaadin.com/directory/component/gantt-flow-add-on
+Add the dependency from Maven Central:
+
+```xml
+<dependency>
+    <groupId>io.github.tltv</groupId>
+    <artifactId>gantt-flow-addon</artifactId>
+    <version>25.3.0</version>
+</dependency>
+```
+
+Versions up to 25.1.0 are published as `org.vaadin.addons.tltv.gantt:gantt-flow-addon` in the Vaadin Directory Maven repository (https://maven.vaadin.com/vaadin-addons).
+
+Latest version and instructions are available in Vaadin Directory: https://vaadin.com/directory/component/gantt-flow-add-on
 
 ## Development instructions
 

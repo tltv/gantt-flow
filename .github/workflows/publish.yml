@@ -1,7 +1,7 @@
 name: Publish
 
 # Runs when a version tag is pushed, e.g.:
-#   git tag 25.1.0 && git push origin 25.1.0
+#   git tag 25.3.0 && git push origin 25.3.0
 # The tag must match the <version> in gantt-flow-addon/pom.xml.
 #
 # Publishes io.github.tltv:gantt-flow-addon to Maven Central. Vaadin Directory

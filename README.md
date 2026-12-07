@@ -69,7 +69,7 @@ Building the component and demo in production mode and running it:
 
 Releasing:
 1. Set the release version in the poms and commit.
-2. Push a matching tag, e.g. `git tag 25.1.0 && git push origin 25.1.0`. The Publish workflow builds, tests and publishes `io.github.tltv:gantt-flow-addon` to Maven Central, and Vaadin Directory picks up the new version from there.
+2. Push a matching tag, e.g. `git tag 25.3.0 && git push origin 25.3.0`. The Publish workflow builds, tests and publishes `io.github.tltv:gantt-flow-addon` to Maven Central, and Vaadin Directory picks up the new version from there.
 
 ## License
 MIT - Tomi Virtanen

@@ -5,7 +5,7 @@
     <groupId>io.github.tltv</groupId>
     <artifactId>gantt-flow-addon</artifactId>
     <name>Gantt Flow Add-on</name>
-    <version>25.1.0</version>
+    <version>25.3.0</version>
     <packaging>jar</packaging>
 
   

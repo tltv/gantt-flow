@@ -42,12 +42,22 @@ Main component class `org.vaadin.tltv.gantt.Gantt` is a Java wrapper for `tltv-g
 
 Timeline element and gantt element depends on following libraries:
 - Lit (https://lit.dev/)
-- date-fns (https://github.com/date-fns/date-fns) 
-- date-fns-tz (https://github.com/marnusw/date-fns-tz)
 
 # Install
 
-Latest version and instructions are availabe in Vaadin Directory: https://vaadin.com/directory/component/gantt-flow-add-on
+Add the dependency from Maven Central:
+
+```xml
+<dependency>
+    <groupId>io.github.tltv</groupId>
+    <artifactId>gantt-flow-addon</artifactId>
+    <version>25.3.0</version>
+</dependency>
+```
+
+Versions up to 25.1.0 are published as `org.vaadin.addons.tltv.gantt:gantt-flow-addon` in the Vaadin Directory Maven repository (https://maven.vaadin.com/vaadin-addons).
+
+Latest version and instructions are available in Vaadin Directory: https://vaadin.com/directory/component/gantt-flow-add-on
 
 ## Development instructions
 
@@ -69,9 +79,9 @@ Building the component and demo in production mode and running it:
 2. `cd gantt-flow-demo`
 3. Run `mvn jetty:run-war`
 
-Building deliverable for Vaadin Directory:
-1. `cd gantt-flow-addon`
-2. Run `mvn clean install -Pdirectory`
+Releasing:
+1. Set the release version in the poms and commit.
+2. Push a matching tag, e.g. `git tag 25.3.0 && git push origin 25.3.0`. The Publish workflow builds, tests and publishes `io.github.tltv:gantt-flow-addon` to Maven Central, and Vaadin Directory picks up the new version from there.
 
 ## License
 MIT - Tomi Virtanen

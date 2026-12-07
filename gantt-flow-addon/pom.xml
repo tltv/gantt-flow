@@ -2,10 +2,10 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
-    <groupId>org.vaadin.addons.tltv.gantt</groupId>
+    <groupId>io.github.tltv</groupId>
     <artifactId>gantt-flow-addon</artifactId>
     <name>Gantt Flow Add-on</name>
-    <version>25.1.0</version>
+    <version>25.3.0</version>
     <packaging>jar</packaging>
 
   
@@ -18,13 +18,28 @@
         <vaadin.version>25.3.7</vaadin.version>
     </properties>
     
+    <description>Gantt chart component for Vaadin Flow.</description>
+    <url>https://github.com/tltv/gantt-flow</url>
+
     <organization>
         <name>Tomi Virtanen</name>
     </organization>
+    <developers>
+        <developer>
+            <id>tltv</id>
+            <name>Tomi Virtanen</name>
+            <url>https://github.com/tltv</url>
+        </developer>
+    </developers>
+    <scm>
+        <url>https://github.com/tltv/gantt-flow</url>
+        <connection>scm:git:https://github.com/tltv/gantt-flow.git</connection>
+        <developerConnection>scm:git:https://github.com/tltv/gantt-flow.git</developerConnection>
+    </scm>
     <licenses>
         <license>
-            <name>Apache 2</name>
-            <url>http://www.apache.org/licenses/LICENSE-2.0.txt</url>
+            <name>MIT License</name>
+            <url>https://opensource.org/licenses/MIT</url>
             <distribution>repo</distribution>
         </license>
     </licenses>
@@ -112,41 +127,43 @@
 				<artifactId>maven-surefire-plugin</artifactId>
 				<version>3.5.2</version>
 			</plugin>
+			<plugin>
+			    <groupId>org.apache.maven.plugins</groupId>
+			    <artifactId>maven-jar-plugin</artifactId>
+			    <version>3.2.2</version>
+			    <configuration>
+			        <archive>
+			            <index>true</index>
+			            <manifest>
+			                <addClasspath>false</addClasspath>
+			                <addDefaultImplementationEntries>true</addDefaultImplementationEntries>
+			            </manifest>
+			            <manifestEntries>
+			                <Vaadin-Package-Version>1</Vaadin-Package-Version>
+			            </manifestEntries>
+			        </archive>
+			        <!-- Generated file that shouldn't be included in add-ons -->
+			        <excludes>
+			            <exclude>META-INF/VAADIN/config/flow-build-info.json</exclude>
+			        </excludes>
+			    </configuration>
+			</plugin>
 		</plugins>
 	</build>
 
     <profiles>
+        <!-- Maven Central release: mvn deploy -Prelease -->
         <profile>
-            <id>directory</id>
+            <id>release</id>
             <build>
                 <plugins>
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
-                        <artifactId>maven-assembly-plugin</artifactId>
-                        <version>3.3.0</version>
-                        <configuration>
-                            <appendAssemblyId>false</appendAssemblyId>
-                            <descriptors>
-                                <descriptor>src/main/assembly/assembly.xml</descriptor>
-                            </descriptors>
-                        </configuration>
-                        <executions>
-                            <execution>
-                                <goals>
-                                    <goal>single</goal>
-                                </goals>
-                                <phase>install</phase>
-                            </execution>
-                        </executions>
-                    </plugin>
-                    <plugin>
-                        <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-source-plugin</artifactId>
-                        <version>3.2.1</version>
+                        <version>3.3.1</version>
                         <executions>
                             <execution>
                                 <id>attach-sources</id>
-                                <phase>verify</phase>
                                 <goals>
                                     <goal>jar-no-fork</goal>
                                 </goals>
@@ -156,11 +173,10 @@
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-javadoc-plugin</artifactId>
-                        <version>3.3.1</version>
+                        <version>3.11.2</version>
                         <executions>
                             <execution>
                                 <id>attach-javadocs</id>
-                                <phase>verify</phase>
                                 <goals>
                                     <goal>jar</goal>
                                 </goals>
@@ -173,23 +189,26 @@
                     </plugin>
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
-                        <artifactId>maven-jar-plugin</artifactId>
-                        <version>3.2.2</version>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>3.2.7</version>
+                        <executions>
+                            <execution>
+                                <id>sign-artifacts</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>sign</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>0.8.0</version>
+                        <extensions>true</extensions>
                         <configuration>
-                            <archive>
-                                <index>true</index>
-                                <manifest>
-                                    <addClasspath>false</addClasspath>
-                                    <addDefaultImplementationEntries>true</addDefaultImplementationEntries>
-                                </manifest>
-                                <manifestEntries>
-                                    <Vaadin-Package-Version>1</Vaadin-Package-Version>
-                                </manifestEntries>
-                            </archive>
-                            <!-- Generated file that shouldn't be included in add-ons -->
-                            <excludes>
-                                <exclude>META-INF/VAADIN/config/flow-build-info.json</exclude>
-                            </excludes>
+                            <publishingServerId>central</publishingServerId>
+                            <autoPublish>true</autoPublish>
                         </configuration>
                     </plugin>
                 </plugins>

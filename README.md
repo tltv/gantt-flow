@@ -42,8 +42,6 @@ Main component class `org.vaadin.tltv.gantt.Gantt` is a Java wrapper for `tltv-g
 
 Timeline element and gantt element depends on following libraries:
 - Lit (https://lit.dev/)
-- date-fns (https://github.com/date-fns/date-fns) 
-- date-fns-tz (https://github.com/marnusw/date-fns-tz)
 
 # Install
 

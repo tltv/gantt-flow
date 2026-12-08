@@ -14,6 +14,7 @@ target
 **/bower_components/
 
 .npmrc
+!gantt-flow-demo/.npmrc
 package.json
 webpack*.js
 types.d.ts

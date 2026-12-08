@@ -13,7 +13,6 @@ target
 **/package-lock.json
 **/bower_components/
 
-.npmrc
 package.json
 webpack*.js
 types.d.ts

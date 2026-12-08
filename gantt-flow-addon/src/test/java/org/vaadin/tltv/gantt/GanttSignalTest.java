@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.vaadin.tltv.gantt.TestSteps.step;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -59,13 +60,5 @@ class GanttSignalTest {
 
         assertEquals(List.of(second), gantt.getStepsList());
         assertFalse(gantt.contains("first"));
-    }
-
-    private static Step step(String uid) {
-        Step step = new Step();
-        step.setUid(uid);
-        step.setStartDate(LocalDateTime.of(2026, 1, 1, 8, 0));
-        step.setEndDate(LocalDateTime.of(2026, 1, 1, 17, 0));
-        return step;
     }
 }

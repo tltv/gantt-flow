@@ -1,34 +1,23 @@
-html[theme~="dark"] {
-    --timeline-row-background: var(--lumo-shade-70pct);
-    --timeline-col-background-color: var(--lumo-shade-70pct);
-    --timeline-col-weekend: var(--lumo-shade-40pct);
-    --timeline-row-even-background: var(--lumo-shade-10pct);
-    --timeline-col-even-background-color: var(--lumo-shade-10pct);
-    --timeline-col-current: #d9b44a;
-    --timeline-col-current-color: rgba(0, 0, 0, 0.87);
+/*
+ * Timeline colors. Light values are the element defaults, dark values are
+ * derived from the Aura dark background color, or from the Lumo dark base
+ * color when Aura is not used.
+ */
+html {
+    --demo-dark-background: var(--aura-background-color-dark, #233348);
+    --timeline-row-background: light-dark(#d0d0d0, color-mix(in srgb, var(--demo-dark-background), black 50%));
+    --timeline-col-background-color: light-dark(#ddd, color-mix(in srgb, var(--demo-dark-background), black 50%));
+    --timeline-col-weekend: light-dark(#ccc, color-mix(in srgb, var(--demo-dark-background), black 30%));
+    --timeline-row-even-background: light-dark(#ddd, color-mix(in srgb, var(--demo-dark-background), black 10%));
+    --timeline-col-even-background-color: light-dark(#ccc, color-mix(in srgb, var(--demo-dark-background), black 10%));
+    --timeline-col-current: light-dark(#ffe082, #d9b44a);
+    --timeline-col-current-color: light-dark(currentColor, rgba(0, 0, 0, 0.87));
 }
 
-html[theme~="dark"] gantt-element {
-    --grid-line-color: var(--lumo-contrast-10pct);
-    --timeline-border-color: var(--lumo-contrast-10pct);
-}
-
-/* Browser preference (ColorScheme LIGHT_DARK / DARK_LIGHT) */
-@media (prefers-color-scheme: dark) {
-    html[theme~="light-dark"], html[theme~="dark-light"] {
-        --timeline-row-background: var(--lumo-shade-70pct);
-        --timeline-col-background-color: var(--lumo-shade-70pct);
-        --timeline-col-weekend: var(--lumo-shade-40pct);
-        --timeline-row-even-background: var(--lumo-shade-10pct);
-        --timeline-col-even-background-color: var(--lumo-shade-10pct);
-        --timeline-col-current: #d9b44a;
-        --timeline-col-current-color: rgba(0, 0, 0, 0.87);
-    }
-
-    html[theme~="light-dark"] gantt-element, html[theme~="dark-light"] gantt-element {
-        --grid-line-color: var(--lumo-contrast-10pct);
-        --timeline-border-color: var(--lumo-contrast-10pct);
-    }
+gantt-element {
+    /* Same color as the caption grid row borders */
+    --grid-line-color: var(--vaadin-border-color-secondary);
+    --timeline-border-color: light-dark(#a9a9a9, var(--vaadin-border-color-secondary));
 }
 
 /*

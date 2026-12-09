@@ -48,6 +48,10 @@ import com.vaadin.flow.component.treegrid.TreeGrid;
 import com.vaadin.flow.dom.Style.Display;
 import com.vaadin.flow.dom.Style.Position;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.server.VaadinSession;
+import com.vaadin.flow.shared.Registration;
+import com.vaadin.flow.theme.aura.Aura;
+import com.vaadin.flow.theme.lumo.Lumo;
 
 @Route("")
 public class GanttDemoView extends VerticalLayout {
@@ -73,10 +77,14 @@ public class GanttDemoView extends VerticalLayout {
 
 	private boolean addTreeData = true;
 
+	private Registration themeStyleSheet;
+	private Registration demoStyleSheet;
+
 	public GanttDemoView() {
 		setWidthFull();
 		setPadding(false);
-		
+		applyTheme(getSelectedTheme());
+
 		gantt = createGantt();
 		gantt.setWidth("70%");
 		buildCaptionGrid();
@@ -630,6 +638,20 @@ public class GanttDemoView extends VerticalLayout {
 
 	private void buildThemeMenu(MenuBar menu) {
 		MenuItem menuTheme = menu.addItem("Theme");
+		List<MenuItem> themeItems = new ArrayList<>();
+		for (DemoTheme theme : DemoTheme.values()) {
+			MenuItem item = menuTheme.getSubMenu().addItem(theme.getText());
+			item.setCheckable(true);
+			item.setChecked(theme == getSelectedTheme());
+			item.addClickListener(event -> {
+				VaadinSession.getCurrent().setAttribute(DemoTheme.class, theme);
+				applyTheme(theme);
+				themeItems.forEach(other -> other.setChecked(other == item));
+			});
+			themeItems.add(item);
+		}
+		menuTheme.getSubMenu().addSeparator();
+
 		MenuItem system = menuTheme.getSubMenu().addItem("Browser preference");
 		MenuItem light = menuTheme.getSubMenu().addItem("Light");
 		MenuItem dark = menuTheme.getSubMenu().addItem("Dark");
@@ -648,7 +670,28 @@ public class GanttDemoView extends VerticalLayout {
 			});
 		}
 	}
-	
+
+	private DemoTheme getSelectedTheme() {
+		DemoTheme theme = VaadinSession.getCurrent().getAttribute(DemoTheme.class);
+		return theme != null ? theme : DemoTheme.AURA;
+	}
+
+	/**
+	 * Replaces the theme style sheet. styles.css is added again after the theme,
+	 * so that the theme is always loaded first.
+	 */
+	private void applyTheme(DemoTheme theme) {
+		if (themeStyleSheet != null) {
+			themeStyleSheet.remove();
+		}
+		if (demoStyleSheet != null) {
+			demoStyleSheet.remove();
+		}
+		var page = UI.getCurrent().getPage();
+		themeStyleSheet = page.addStyleSheet(theme.getStyleSheet());
+		demoStyleSheet = page.addStyleSheet("styles.css");
+	}
+
 	private void setSize(SizeOption newSize) {
 		this.size = newSize;
 		switch (size) {
@@ -802,9 +845,30 @@ public class GanttDemoView extends VerticalLayout {
 		private SizeOption(String text) {
 			this.text = text;
 		}
-		
+
 		public String getText() {
 			return text;
+		}
+	}
+
+	enum DemoTheme {
+		AURA("Aura", Aura.STYLESHEET),
+		LUMO("Lumo", Lumo.STYLESHEET);
+
+		private final String text;
+		private final String styleSheet;
+
+		private DemoTheme(String text, String styleSheet) {
+			this.text = text;
+			this.styleSheet = styleSheet;
+		}
+
+		public String getText() {
+			return text;
+		}
+
+		public String getStyleSheet() {
+			return styleSheet;
 		}
 	}
 }

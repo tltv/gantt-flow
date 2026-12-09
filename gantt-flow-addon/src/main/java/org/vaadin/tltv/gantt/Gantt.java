@@ -1516,6 +1516,8 @@ public class Gantt extends Component implements HasSize {
 				"""
 				$0.$.scroller.style.overflow = 'hidden';
 				$0.$.table.style.overflowY = 'scroll';
+				// Keep table wider than scroller to hide its scrollbar (scroller is a row flexbox in base styles)
+				$0.$.table.style.flexShrink = '0';
 				$0.$.table.style.paddingBottom = '1px';
 				this.registerScrollElement($0.$.table);
 				""", grid);

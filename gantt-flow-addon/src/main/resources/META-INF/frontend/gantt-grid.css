@@ -3,16 +3,39 @@ vaadin-grid.gantt-caption-grid {
 	border-bottom: 0;
 }
 
-vaadin-grid.gantt-caption-grid::part(row),
+/*
+ * Use body-row instead of row part. Grid's hidden sizer row has also 'row' part
+ * and it takes space in the layout with the base styles (Aura).
+ */
+vaadin-grid.gantt-caption-grid::part(body-row),
 vaadin-grid.gantt-caption-grid::part(body-cell) {
 	min-height: var(--gantt-caption-grid-row-height);
 	height: var(--gantt-caption-grid-row-height);
 }
 
+/*
+ * Gantt draws row line at the last pixel of the row. Match it by drawing the
+ * line between header and the first row at the bottom of the header, and
+ * leaving out the top border of the first row. Lumo does this by default, the
+ * base styles (Aura) don't. Border colors are kept from the theme.
+ */
+vaadin-grid.gantt-caption-grid:not([theme~='no-row-borders'])::part(last-header-row-cell) {
+	border-bottom-style: solid;
+}
+
+/* Base styles (Aura) draw a line below the header when scrolled, header has it already. */
+vaadin-grid.gantt-caption-grid:not([theme~='no-row-borders'])::part(last-header-row)::before {
+	content: none;
+}
+
+vaadin-grid.gantt-caption-grid:not([theme~='no-row-borders'])::part(first-row-cell) {
+	border-top-style: none;
+}
+
 vaadin-grid.gantt-caption-grid:not([theme~='no-row-borders'])::part(first-row),
 vaadin-grid.gantt-caption-grid:not([theme~='no-row-borders'])::part(first-row-cell) {
-	min-height: calc(var(--gantt-caption-grid-row-height) - var(--_lumo-grid-border-width));
-	height: calc(var(--gantt-caption-grid-row-height) - var(--_lumo-grid-border-width));
+	min-height: calc(var(--gantt-caption-grid-row-height) - var(--_lumo-grid-border-width, var(--vaadin-grid-row-border-width, 1px)));
+	height: calc(var(--gantt-caption-grid-row-height) - var(--_lumo-grid-border-width, var(--vaadin-grid-row-border-width, 1px)));
 }
 
 vaadin-grid.gantt-caption-grid::part(header-row),

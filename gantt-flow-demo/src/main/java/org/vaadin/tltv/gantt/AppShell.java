@@ -1,12 +1,12 @@
 package org.vaadin.tltv.gantt;
 
-import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.page.AppShellConfigurator;
 import com.vaadin.flow.component.page.ColorScheme;
-import com.vaadin.flow.theme.lumo.Lumo;
 
-@StyleSheet(Lumo.STYLESHEET)
-@StyleSheet("styles.css")
+/**
+ * Theme (Aura or Lumo) and styles.css are loaded dynamically by
+ * {@link GanttDemoView} to allow switching the theme on the fly.
+ */
 @ColorScheme(ColorScheme.Value.LIGHT_DARK)
 public class AppShell implements AppShellConfigurator {
 

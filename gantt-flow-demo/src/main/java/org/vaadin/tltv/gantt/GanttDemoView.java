@@ -37,6 +37,7 @@ import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.FlexLayout;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.page.ColorScheme;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.IntegerField;
@@ -581,8 +582,31 @@ public class GanttDemoView extends VerticalLayout {
 
 		MenuItem menuAdd = menu.addItem("Add new Step");
 		menuAdd.addClickListener(event -> insertNewStep());
-		
+
+		buildThemeMenu(menu);
+
 		return menu;
+	}
+
+	private void buildThemeMenu(MenuBar menu) {
+		MenuItem menuTheme = menu.addItem("Theme");
+		MenuItem system = menuTheme.getSubMenu().addItem("Browser preference");
+		MenuItem light = menuTheme.getSubMenu().addItem("Light");
+		MenuItem dark = menuTheme.getSubMenu().addItem("Dark");
+		List<MenuItem> items = List.of(system, light, dark);
+		List<ColorScheme.Value> schemes = List.of(ColorScheme.Value.LIGHT_DARK, ColorScheme.Value.LIGHT,
+				ColorScheme.Value.DARK);
+		ColorScheme.Value current = UI.getCurrent().getPage().getColorScheme();
+		for (int i = 0; i < items.size(); i++) {
+			MenuItem item = items.get(i);
+			ColorScheme.Value scheme = schemes.get(i);
+			item.setCheckable(true);
+			item.setChecked(scheme == current);
+			item.addClickListener(event -> {
+				UI.getCurrent().getPage().setColorScheme(scheme);
+				items.forEach(other -> other.setChecked(other == item));
+			});
+		}
 	}
 	
 	private void setSize(SizeOption newSize) {

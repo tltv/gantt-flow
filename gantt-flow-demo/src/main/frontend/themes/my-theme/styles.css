@@ -3,11 +3,11 @@ html[theme~="dark"] {
     --timeline-col-background-color: var(--lumo-shade-70pct);
     --timeline-col-weekend: var(--lumo-shade-40pct);
     --timeline-row-even-background: var(--lumo-shade-10pct);
-    --timeline-col-even-background: var(--lumo-shade-10pct);
+    --timeline-col-even-background-color: var(--lumo-shade-10pct);
 }
 
 html[theme~="dark"] gantt-element {
-    --grid-line-color: rgba(180, 205, 238, 0.23);
+    --grid-line-color: var(--lumo-contrast-10pct);
 }
 
 /* Browser preference (ColorScheme LIGHT_DARK / DARK_LIGHT) */
@@ -17,11 +17,11 @@ html[theme~="dark"] gantt-element {
         --timeline-col-background-color: var(--lumo-shade-70pct);
         --timeline-col-weekend: var(--lumo-shade-40pct);
         --timeline-row-even-background: var(--lumo-shade-10pct);
-        --timeline-col-even-background: var(--lumo-shade-10pct);
+        --timeline-col-even-background-color: var(--lumo-shade-10pct);
     }
 
     html[theme~="light-dark"] gantt-element, html[theme~="dark-light"] gantt-element {
-        --grid-line-color: rgba(180, 205, 238, 0.23);
+        --grid-line-color: var(--lumo-contrast-10pct);
     }
 }
 

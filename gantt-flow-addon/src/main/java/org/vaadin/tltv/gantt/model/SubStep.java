@@ -36,7 +36,8 @@ public class SubStep extends GanttStep {
 		// update owner by changed sub-step
 		if (getOwner().getStartDate().isAfter(getStartDate())) {
 			getOwner().setStartDate(getStartDate());
-		} else if (getOwner().getEndDate().isBefore(getEndDate())) {
+		}
+		if (getOwner().getEndDate().isBefore(getEndDate())) {
 			getOwner().setEndDate(getEndDate());
 		}
 	}

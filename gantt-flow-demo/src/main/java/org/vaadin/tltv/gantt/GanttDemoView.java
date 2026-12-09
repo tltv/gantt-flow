@@ -177,8 +177,7 @@ public class GanttDemoView extends VerticalLayout {
 			event.getAnyStep().setEndDate(event.getEnd());
 			
 			if(event.getAnyStep().isSubstep()) {
-				((SubStep) event.getAnyStep()).updateOwnerDatesBySubStep();
-				event.getSource().refresh(((SubStep) event.getAnyStep()).getOwner().getUid());
+				event.getSource().updateOwnerDatesBySubStep((SubStep) event.getAnyStep());
 			}
 		});
 		
@@ -569,7 +568,17 @@ public class GanttDemoView extends VerticalLayout {
 		});
 		movableStepsBetweenRows.setCheckable(true);
 		movableStepsBetweenRows.setChecked(gantt.isMovableStepsBetweenRows());
-		
+
+		MenuItem fitOwnerStepToSubSteps = menuEdit.getSubMenu().addItem("Fit step to its sub-steps");
+		fitOwnerStepToSubSteps.addClickListener(event -> {
+			gantt.setExtendOwnerStepOnly(!event.getSource().isChecked());
+		});
+		fitOwnerStepToSubSteps.setCheckable(true);
+		fitOwnerStepToSubSteps.setChecked(!gantt.isExtendOwnerStepOnly());
+		fitOwnerStepToSubSteps.setTooltipText("Checked: moving a sub-step resizes its step to start at the "
+				+ "earliest sub-step and end at the latest one, so the step can also shrink. "
+				+ "Unchecked: the step only grows when a sub-step is moved outside of it.");
+
 		MenuItem menuAdd = menu.addItem("Add new Step");
 		menuAdd.addClickListener(event -> insertNewStep());
 		

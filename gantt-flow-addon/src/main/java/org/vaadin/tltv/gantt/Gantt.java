@@ -107,6 +107,7 @@ public class Gantt extends Component implements HasSize {
 	private final Map<String, ListSignal<SubStep>> subStepsSignals = new HashMap<>();
 	private final Map<String, StepElement> preCachedStepElements = new HashMap<>();
 	private final Map<String, Registration> stepElementBindings = new HashMap<>();
+	private boolean extendOwnerStepOnly;
 
 	/**
 	 * Default constructor with default settings. Sets locale to match
@@ -597,9 +598,12 @@ public class Gantt extends Component implements HasSize {
 	 * at the moment when method is called. Moved substep component is removed and
 	 * discarded and new substep component takes the new position as a new children
 	 * inside the step component at the new index. {@link SubStep#getOwner()} is
-	 * changed to the new owner, and step dates are adjusted to include the substep
-	 * inside it. Other substep component are not touched. Context menus and tooltips
-	 * are recreated for the new substep component.
+	 * changed to the new owner, and owner step dates are updated by
+	 * {@link #updateOwnerDatesBySubStep(SubStep)}. When owner changes, previous
+	 * owner's dates are fit to its remaining substeps unless
+	 * {@link #isExtendOwnerStepOnly()} is enabled. Other substep component are not
+	 * touched. Context menus and tooltips are recreated for the new substep
+	 * component.
 	 * 
 	 * @param toIndex Target zero based index where to move the substep
 	 * @param subStep substep descriptor of the moved substep
@@ -609,16 +613,73 @@ public class Gantt extends Component implements HasSize {
 			return;
 		}
 		String targetStepUid = getStepsList().get(toIndex).getUid();
-		StepElement stepElement = getStepElement(targetStepUid);
-		Step moveStep = subStep.getOwner();
-		if (!targetStepUid.equals(moveStep.getUid())) {
+		Step previousOwner = subStep.getOwner();
+		if (!targetStepUid.equals(previousOwner.getUid())) {
 			removeSubStepFromSignal(subStep);
 			subStep.setOwner(getStep(targetStepUid));
 			subStepsSignals.computeIfAbsent(targetStepUid, k -> new ListSignal<>()).insertLast(subStep);
+			if (!isExtendOwnerStepOnly()) {
+				fitOwnerDatesToSubSteps(previousOwner);
+				refresh(previousOwner.getUid());
+			}
 		}
-		subStep.updateOwnerDatesBySubStep();
-		stepElement.refresh();
+		updateOwnerDatesBySubStep(subStep);
     }
+
+	/**
+	 * Sets whether moving a substep only extends its owner step. When enabled,
+	 * owner step's start and end dates are changed only when the substep is moved
+	 * outside the owner's range, and owner is never shrunk. When disabled
+	 * (default), owner step's start and end dates are fit to the earliest start and
+	 * the latest end date of its substeps.
+	 *
+	 * @param enabled true to only extend owner step, false to fit owner step to
+	 *                its substeps
+	 */
+	public void setExtendOwnerStepOnly(boolean enabled) {
+		this.extendOwnerStepOnly = enabled;
+	}
+
+	/**
+	 * Returns true if moving a substep only extends its owner step. Default is
+	 * false, meaning that owner step dates are fit to its substeps. See
+	 * {@link #setExtendOwnerStepOnly(boolean)}.
+	 *
+	 * @return true if owner step is only extended by its substeps
+	 */
+	public boolean isExtendOwnerStepOnly() {
+		return extendOwnerStepOnly;
+	}
+
+	/**
+	 * Updates owner step dates by the given substep and refreshes the owner step
+	 * component. By default, owner's start and end dates are fit to the earliest
+	 * start and the latest end date of its substeps. With
+	 * {@link #setExtendOwnerStepOnly(boolean)} enabled, owner dates are only
+	 * extended to include the given substep.
+	 *
+	 * @param subStep Changed substep. Not null.
+	 */
+	public void updateOwnerDatesBySubStep(SubStep subStep) {
+		Objects.requireNonNull(subStep, "Sub step can not be null");
+		if (isExtendOwnerStepOnly()) {
+			subStep.updateOwnerDatesBySubStep();
+		} else {
+			fitOwnerDatesToSubSteps(subStep.getOwner());
+		}
+		refresh(subStep.getOwner().getUid());
+	}
+
+	private void fitOwnerDatesToSubSteps(Step owner) {
+		ListSignal<SubStep> subSteps = subStepsSignals.get(owner.getUid());
+		if (subSteps == null) {
+			return;
+		}
+		subSteps.peekValues().map(SubStep::getStartDate).filter(Objects::nonNull)
+				.min(Comparator.naturalOrder()).ifPresent(owner::setStartDate);
+		subSteps.peekValues().map(SubStep::getEndDate).filter(Objects::nonNull)
+				.max(Comparator.naturalOrder()).ifPresent(owner::setEndDate);
+	}
 
 	/**
 	 * Removes all given steps if they exists, based on their UIDs.

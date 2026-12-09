@@ -118,10 +118,17 @@ public class Gantt extends Component implements HasSize {
 		getElement().setProperty("posponedMoveDOMChanges", true);
 		addListener(StepMoveEvent.class, event -> {
 			// dates and position are synchronized automatically to server side model
-			event.getAnyStep().setStartDate(event.getStart());
-			event.getAnyStep().setEndDate(event.getEnd());
-			getStepElement(event.getAnyStep().getUid()).getElement().executeJs("this.style.pointerEvents = 'auto'");
-			moveStep(indexOf(event.getNewUid()), event.getAnyStep(), true);
+			GanttStep movedStep = event.getAnyStep();
+			LocalDateTime previousStartDate = movedStep.getStartDate();
+			movedStep.setStartDate(event.getStart());
+			movedStep.setEndDate(event.getEnd());
+			getStepElement(movedStep.getUid()).getElement().executeJs("this.style.pointerEvents = 'auto'");
+			moveStep(indexOf(event.getNewUid()), movedStep, true);
+			if (!movedStep.isSubstep()) {
+				// client keeps sub steps in place relative to the moved owner
+				updateSubStepsByMovedOwner(movedStep.getUid(), previousStartDate);
+			}
+			refresh(movedStep.getUid());
 			fireMoveListeners(event);
 		});
 		ElementEffect.bindChildren(getElement(), stepsSignal,
@@ -577,7 +584,6 @@ public class Gantt extends Component implements HasSize {
         		fireDataChangeEvent(DataEvent.STEP_MOVE, Stream.of(moveStep));
 			}
         }
-        updateSubStepsByMovedOwner(moveStep.getUid());
     }
 
 	private void doMoveStep(int fromIndex, String targetStepUid, Step moveStep) {
@@ -970,7 +976,10 @@ public class Gantt extends Component implements HasSize {
     }
 
 	/**
-	 * Updates sub step start and end dates for moved owner step.
+	 * Updates sub step start and end dates for moved owner step. Sub steps are
+	 * shifted so that the earliest sub step starts at the owner's start date. Use
+	 * {@link #updateSubStepsByMovedOwner(String, LocalDateTime)} to keep the sub
+	 * steps' offsets to the owner.
 	 * 
 	 * @param stepUid Target owner step UID
 	 */
@@ -986,6 +995,31 @@ public class Gantt extends Component implements HasSize {
 			substep.refresh();
 		});
     }
+
+	/**
+	 * Updates sub step start and end dates for moved owner step. Sub steps are
+	 * shifted by the same amount as the owner's start date moved from the given
+	 * previous start date, so their offsets to the owner are kept.
+	 * 
+	 * @param stepUid           Target owner step UID
+	 * @param previousStartDate Owner's start date before it was moved
+	 */
+	public void updateSubStepsByMovedOwner(String stepUid, LocalDateTime previousStartDate) {
+		Step step = getStep(stepUid);
+		ListSignal<SubStep> subSteps = subStepsSignals.get(stepUid);
+		if (step == null || subSteps == null || previousStartDate == null) {
+			return;
+		}
+		Duration delta = Duration.between(previousStartDate, step.getStartDate());
+		if (delta.isZero()) {
+			return;
+		}
+		subSteps.peekValues().forEach(subStep -> {
+			subStep.setStartDate(subStep.getStartDate().plus(delta));
+			subStep.setEndDate(subStep.getEndDate().plus(delta));
+			refresh(subStep.getUid());
+		});
+	}
     
 	/**
 	 * Refresh target step element if it exists.

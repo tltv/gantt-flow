@@ -245,9 +245,8 @@ class GanttModelOperationsTest extends AttachedGanttTestBase {
         assertDoesNotThrow(() -> gantt.updateSubStepsByMovedOwner("owner"));
     }
 
-    @Disabled("Suspected bug: sub steps are aligned to the owner's new start instead of keeping their offset to the owner")
     @Test
-    void updateSubStepsByMovedOwnerKeepsOffsetToOwner() {
+    void updateSubStepsByMovedOwnerWithPreviousStartKeepsOffsetToOwner() {
         Step owner = step("owner", T8, T17);
         gantt.addStep(owner);
         SubStep sub = subStep(owner, "s1", T9, T10);
@@ -255,10 +254,31 @@ class GanttModelOperationsTest extends AttachedGanttTestBase {
 
         owner.setStartDate(T8.plusDays(1));
         owner.setEndDate(T17.plusDays(1));
-        gantt.updateSubStepsByMovedOwner("owner");
+        gantt.updateSubStepsByMovedOwner("owner", T8);
 
         assertEquals(T9.plusDays(1), sub.getStartDate());
         assertEquals(T10.plusDays(1), sub.getEndDate());
+        assertEquals(T9.plusDays(1), gantt.getStepElement("s1").getStartDateTime());
+    }
+
+    @Test
+    void updateSubStepsByMovedOwnerWithPreviousStartIgnoresUnknownStep() {
+        gantt.addStep(step("owner"));
+
+        assertDoesNotThrow(() -> gantt.updateSubStepsByMovedOwner("unknown", T8));
+        assertDoesNotThrow(() -> gantt.updateSubStepsByMovedOwner("owner", T8));
+    }
+
+    @Test
+    void moveStepKeepsSubStepDates() {
+        addThreeSteps();
+        SubStep sub = subStep(a, "a1", T9, T10);
+        gantt.addSubStep(sub);
+
+        gantt.moveStep(2, a);
+
+        assertEquals(T9, sub.getStartDate());
+        assertEquals(T10, sub.getEndDate());
     }
 
     // remove

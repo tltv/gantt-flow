@@ -12,7 +12,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.vaadin.tltv.gantt.event.GanttClickEvent;
 import org.vaadin.tltv.gantt.event.GanttDataChangeEvent;
@@ -72,8 +71,6 @@ class GanttEventsTest extends AttachedGanttTestBase {
         assertEquals(List.of("a", "b", "c"), stepUids(gantt.getSteps()));
     }
 
-    @Disabled("Known bug: step element keeps old start/end attributes after a move within the same row, "
-            + "so a later server-side change back to the old dates is not sent to the client")
     @Test
     void moveStepWithinRowUpdatesElement() {
         tester.moveStep("b", "b", "2026-01-02T08:00:00", "2026-01-02T17:00:00");
@@ -92,12 +89,31 @@ class GanttEventsTest extends AttachedGanttTestBase {
     }
 
     @Test
-    void moveStepToAnotherRowMovesItsSubSteps() {
+    void moveStepToAnotherRowKeepsSubStepOffset() {
+        // owner a 08:00-17:00 has sub step a1 at 09:00-10:00, moved by one day and one hour
         tester.moveStep("a", "c", "2026-01-02T09:00:00", "2026-01-02T18:00:00");
 
         assertEquals(List.of("a1"), childElementUids("a"));
+        assertEquals(LocalDateTime.of(2026, 1, 2, 10, 0), a1.getStartDate());
+        assertEquals(LocalDateTime.of(2026, 1, 2, 11, 0), a1.getEndDate());
+        assertEquals(LocalDateTime.of(2026, 1, 2, 10, 0), gantt.getStepElement("a1").getStartDateTime());
+    }
+
+    @Test
+    void moveStepWithinRowKeepsSubStepOffset() {
+        tester.moveStep("a", "a", "2026-01-02T08:00:00", "2026-01-02T17:00:00");
+
         assertEquals(LocalDateTime.of(2026, 1, 2, 9, 0), a1.getStartDate());
         assertEquals(LocalDateTime.of(2026, 1, 2, 10, 0), a1.getEndDate());
+        assertEquals(LocalDateTime.of(2026, 1, 2, 9, 0), gantt.getStepElement("a1").getStartDateTime());
+    }
+
+    @Test
+    void moveSubStepWithinRowUpdatesElement() {
+        tester.moveStep("a1", "a", "2026-01-01T11:00:00", "2026-01-01T12:00:00");
+
+        assertEquals(LocalDateTime.of(2026, 1, 1, 11, 0), gantt.getStepElement("a1").getStartDateTime());
+        assertEquals(LocalDateTime.of(2026, 1, 1, 12, 0), gantt.getStepElement("a1").getEndDateTime());
     }
 
     @Test

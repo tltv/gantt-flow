@@ -57,22 +57,32 @@ public class StepElement extends Component implements HasComponents {
 		return model;
 	}
 
+	/** Sets caption text. <code>null</code> clears it. */
 	public void setCaption(String caption) {
-		getElement().setAttribute("caption", caption);
+		setOrRemoveAttribute("caption", caption);
 	}
 	
 	public String getCaption() {
 		return getElement().getAttribute("caption");
 	}
 	
+	/** Sets background color like '#000000' or 'red'. <code>null</code> clears it. */
 	public void setBackgroundColor(String backgroundColor) {
-		getElement().setAttribute("backgroundColor", backgroundColor);
+		setOrRemoveAttribute("backgroundColor", backgroundColor);
 	}
 	
 	public String getBackgroundColor() {
 		return getElement().getAttribute("backgroundColor");
 	}
 	
+	private void setOrRemoveAttribute(String attribute, String value) {
+		if (value == null) {
+			getElement().removeAttribute(attribute);
+		} else {
+			getElement().setAttribute(attribute, value);
+		}
+	}
+
 	public void setStartDateTime(LocalDateTime startDateTime) {
 		getElement().setAttribute("start",
 				GanttUtil.formatDateTime(GanttUtil.resetTimeToMin(startDateTime, Resolution.Hour)));

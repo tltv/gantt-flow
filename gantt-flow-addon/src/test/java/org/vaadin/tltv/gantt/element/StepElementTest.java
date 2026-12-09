@@ -15,7 +15,6 @@ import java.util.function.BiConsumer;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.vaadin.tltv.gantt.model.Step;
 
@@ -105,8 +104,6 @@ class StepElementTest {
         assertEquals(START, model.getStartDate());
     }
 
-    @Disabled("Known bug: GanttStep#setBackgroundColor(null) is documented to clear the color, "
-            + "but StepElement throws IllegalArgumentException for a null attribute value")
     @Test
     void nullBackgroundColorClearsAttribute() {
         model.setBackgroundColor(null);
@@ -114,6 +111,25 @@ class StepElementTest {
 
         assertNull(stepElement.getBackgroundColor());
         assertFalse(stepElement.getElement().hasAttribute("backgroundColor"));
+    }
+
+    @Test
+    void nullCaptionClearsAttribute() {
+        model.setCaption(null);
+        stepElement.refresh();
+
+        assertNull(stepElement.getCaption());
+        assertFalse(stepElement.getElement().hasAttribute("caption"));
+    }
+
+    @Test
+    void stepWithNullBackgroundColorCanBeCreated() {
+        Step step = step("no-color");
+        step.setBackgroundColor(null);
+
+        StepElement element = new StepElement(step);
+
+        assertNull(element.getBackgroundColor());
     }
 
     // child components

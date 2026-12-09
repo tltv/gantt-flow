@@ -19,6 +19,7 @@ import java.util.stream.Stream;
 import org.vaadin.tltv.gantt.element.StepElement;
 import org.vaadin.tltv.gantt.event.GanttClickEvent;
 import org.vaadin.tltv.gantt.event.StepClickEvent;
+import org.vaadin.tltv.gantt.model.GanttStep;
 import org.vaadin.tltv.gantt.model.Resolution;
 import org.vaadin.tltv.gantt.model.Step;
 import org.vaadin.tltv.gantt.model.SubStep;
@@ -37,6 +38,7 @@ import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.FlexLayout;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.page.ColorScheme;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.IntegerField;
@@ -48,6 +50,10 @@ import com.vaadin.flow.router.Route;
 
 @Route("")
 public class GanttDemoView extends VerticalLayout {
+
+	private static final List<String> STEP_COLORS = List.of("blue", "green", "red", "orange", "yellow",
+			"purple", "teal", "pink", "lime", "mint", "cyan", "indigo", "magenta", "brown", "slate", "olive");
+	private static final Random RANDOM = new Random();
 
 	private Gantt gantt;
 	private FlexLayout scrollWrapper;
@@ -62,7 +68,7 @@ public class GanttDemoView extends VerticalLayout {
 	private SizeOption size = SizeOption.FULL_WIDTH;
 	private int clickedBackgroundIndex;
 	private LocalDateTime clickedBackgroundDate;
-	private int stepCounter = 2;
+	private int stepCounter;
 
 	private boolean addTreeData = true;
 
@@ -123,46 +129,36 @@ public class GanttDemoView extends VerticalLayout {
 	private Gantt createGantt() {
 		Gantt gantt = new Gantt();
 		gantt.setResolution(Resolution.Day);
-		gantt.setStartDate(LocalDate.of(2020, 4, 1));
-		gantt.setEndDateTime(LocalDateTime.of(2020, 12, 1, 23, 59, 59));
 		gantt.setLocale(UI.getCurrent().getLocale());
 		gantt.setTimeZone(TimeZone.getDefault());
 
-		Step step1 = new Step();
-		step1.setCaption("New Step 1");
-		step1.setBackgroundColor("#9cfb84");
-		step1.setStartDate(LocalDateTime.of(2020, 4, 7, 0, 0));
-		step1.setEndDate(LocalDateTime.of(2020, 4, 11, 0, 0));
-		
-		Step step2 = new Step();
-		step2.setCaption("New Step 2");
-		step2.setBackgroundColor("#a3d9ff");
-		step2.setStartDate(LocalDateTime.of(2020, 4, 7, 0, 0));
-		step2.setEndDate(LocalDateTime.of(2020, 4, 11, 0, 0));
-		
-		SubStep subStepA = new SubStep(step2);
-		subStepA.setCaption("R");
-		subStepA.setBackgroundColor("red");
-		subStepA.setStartDate(LocalDateTime.of(2020, 4, 7, 0, 0));
-		subStepA.setEndDate(LocalDateTime.of(2020, 4, 8, 0, 0));
-		SubStep subStepB = new SubStep(step2);
-		subStepB.setCaption("G");
-		subStepB.setBackgroundColor("lightgreen");
-		subStepB.setStartDate(LocalDateTime.of(2020, 4, 8, 0, 0));
-		subStepB.setEndDate(LocalDateTime.of(2020, 4, 9, 0, 0));
-		SubStep subStepC = new SubStep(step2);
-		subStepC.setCaption("B");
-		subStepC.setBackgroundColor("lightblue");
-		subStepC.setStartDate(LocalDateTime.of(2020, 4, 9, 0, 0));
-		subStepC.setEndDate(LocalDateTime.of(2020, 4, 11, 0, 0));
+		// Initial steps: a website redesign project showcasing different step features.
+		// The project follows the current date: kickoff is done and requirements are in progress.
+		LocalDate projectStart = LocalDate.now().minusDays(3);
+		Step kickoff = createStep("Project kickoff", "blue", projectStart, projectStart.plusDays(2));
+		Step requirements = createStep("Requirements", "teal", projectStart.plusDays(2), projectStart.plusDays(13));
+		Step design = createStep("Design", "purple", projectStart.plusDays(13), projectStart.plusDays(29));
+		Step development = createStep("Development", "green", projectStart.plusDays(29), projectStart.plusDays(65));
+		Step content = createStep("Content migration", "yellow", projectStart.plusDays(47), projectStart.plusDays(72));
+		Step testing = createStep("Testing", "orange", projectStart.plusDays(61), projectStart.plusDays(79));
+		Step launch = createStep("Launch", "red", projectStart.plusDays(82), projectStart.plusDays(85));
+		Step retrospective = createStep("Retrospective", "slate", projectStart.plusDays(86), projectStart.plusDays(90));
 
-		gantt.addStep(step1);
-		gantt.addStep(step2);
-		
-		gantt.addSubStep(subStepA);
-		gantt.addSubStep(subStepB);
-		gantt.addSubStep(subStepC);
-		
+		SubStep wireframes = createSubStep(design, "Wireframes", "indigo", projectStart.plusDays(13),
+				projectStart.plusDays(19));
+		SubStep visualDesign = createSubStep(design, "Visual design", "magenta", projectStart.plusDays(19),
+				projectStart.plusDays(27));
+		SubStep designReview = createSubStep(design, "Design review", "pink", projectStart.plusDays(27),
+				projectStart.plusDays(29));
+
+		Stream.of(kickoff, requirements, design, development, content, testing, launch, retrospective)
+				.forEach(gantt::addStep);
+		Stream.of(wireframes, visualDesign, designReview).forEach(gantt::addSubStep);
+
+		// Show the range from a bit before today until a bit after the latest step ends.
+		gantt.setStartDate(LocalDate.now().minusDays(7));
+		gantt.setEndDate(retrospective.getEndDate().toLocalDate().plusDays(14));
+
 		gantt.addGanttClickListener(this::onGanttBackgroundClick);
 		gantt.addStepClickListener(this::onGanttStepClick);
 		gantt.addStepMoveListener(event -> {
@@ -181,23 +177,56 @@ public class GanttDemoView extends VerticalLayout {
 			}
 		});
 		
-//		// Add tooltip for step1
-		gantt.getStepElement(step1.getUid()).addTooltip("Tooltip for " + step1.getCaption());
-//		// and sub step A
-		gantt.getStepElement(subStepA.getUid()).addTooltip("Tooltip for " + subStepA.getCaption());
-//
-//		// Add progress bar for step1
-		gantt.getStepElement(step1.getUid()).add(createProgressBar(30));
-//
+		// Tooltips show the full caption, which may be cut off in a short step, and an optional description.
+		addCaptionTooltip(gantt, kickoff, "Kickoff meeting with the stakeholders");
+		addCaptionTooltip(gantt, requirements, null);
+		addCaptionTooltip(gantt, design, null);
+		addCaptionTooltip(gantt, development, "Front end and back end implementation");
+		addCaptionTooltip(gantt, content, "Move existing pages to the new site");
+		addCaptionTooltip(gantt, testing, null);
+		addCaptionTooltip(gantt, launch, "Go-live of the new website");
+		addCaptionTooltip(gantt, retrospective, null);
+		addCaptionTooltip(gantt, wireframes, null);
+		addCaptionTooltip(gantt, visualDesign, null);
+		addCaptionTooltip(gantt, designReview, "Stakeholders approve the final design");
+
+		// Progress bars
+		gantt.getStepElement(kickoff.getUid()).add(createProgressBar(100));
+		gantt.getStepElement(requirements.getUid()).add(createProgressBar(30));
+		gantt.getStepElement(wireframes.getUid()).add(createProgressBar(0));
+		gantt.getStepElement(development.getUid()).add(createProgressBar(0));
+
 		// Add dynamic context menu for gantt background. Clicked index is registered via addGanttClickListener and addStepClickListener.
 		addDynamicBackgroundContextMenu(gantt);
 
 		// Add dynamic context menu for sub steps
-		addDynamicSubStepContextMenu(gantt.getStepElement(subStepA.getUid()));
-		addDynamicSubStepContextMenu(gantt.getStepElement(subStepB.getUid()));
-		addDynamicSubStepContextMenu(gantt.getStepElement(subStepC.getUid()));
-		
+		Stream.of(wireframes, visualDesign, designReview)
+				.forEach(subStep -> addDynamicSubStepContextMenu(gantt.getStepElement(subStep.getUid())));
+
 		return gantt;
+	}
+
+	private static Step createStep(String caption, String color, LocalDate start, LocalDate end) {
+		Step step = new Step();
+		step.setCaption(caption);
+		step.setBackgroundColor(stepColor(color));
+		step.setStartDate(start.atStartOfDay());
+		step.setEndDate(end.atStartOfDay());
+		return step;
+	}
+
+	private static SubStep createSubStep(Step owner, String caption, String color, LocalDate start, LocalDate end) {
+		SubStep subStep = new SubStep(owner);
+		subStep.setCaption(caption);
+		subStep.setBackgroundColor(stepColor(color));
+		subStep.setStartDate(start.atStartOfDay());
+		subStep.setEndDate(end.atStartOfDay());
+		return subStep;
+	}
+
+	private static void addCaptionTooltip(Gantt gantt, GanttStep step, String description) {
+		gantt.getStepElement(step.getUid())
+				.addTooltip(description == null ? step.getCaption() : step.getCaption() + "\n" + description);
 	}
 
 	private ProgressBar createProgressBar(double initialProgress) {
@@ -306,6 +335,7 @@ public class GanttDemoView extends VerticalLayout {
 	private void onHandleAddSubStepContextMenuAction(String uid) {
 		var substep = createDefaultSubStep(uid);
 		gantt.addSubStep(substep);
+		addCaptionTooltip(gantt, substep, null);
 		addDynamicSubStepContextMenu(gantt.getStepElement(substep.getUid()));
 		
 	}
@@ -317,6 +347,7 @@ public class GanttDemoView extends VerticalLayout {
 			step.setEndDate(startDate.plusDays(7));
 		}
 		gantt.addStep(index, step);
+		addCaptionTooltip(gantt, step, null);
 	}
 	
 	private void onGanttBackgroundClick(GanttClickEvent event) {
@@ -505,6 +536,15 @@ public class GanttDemoView extends VerticalLayout {
 		});
 		showCurrentTime.setCheckable(true);
 		showCurrentTime.setChecked(gantt.isCurrentTimeVisible());
+
+		MenuItem stepCaptionOverflow = menuView.getSubMenu().addItem("Overflowing step captions");
+		stepCaptionOverflow.addClickListener(event -> {
+			gantt.setStepCaptionOverflow(event.getSource().isChecked());
+		});
+		stepCaptionOverflow.setCheckable(true);
+		stepCaptionOverflow.setChecked(gantt.isStepCaptionOverflow());
+		stepCaptionOverflow.setTooltipText("Checked: a caption that doesn't fit runs a bit past the end of its step. "
+				+ "Unchecked: the caption is cut off at the step's end.");
 		
 		MenuItem showCaptionGrid = menuView.getSubMenu().addItem("Show Caption Grid");
 		MenuItem showCaptionTreeGrid = menuView.getSubMenu().addItem("Show Caption TreeGrid");
@@ -581,8 +621,31 @@ public class GanttDemoView extends VerticalLayout {
 
 		MenuItem menuAdd = menu.addItem("Add new Step");
 		menuAdd.addClickListener(event -> insertNewStep());
-		
+
+		buildThemeMenu(menu);
+
 		return menu;
+	}
+
+	private void buildThemeMenu(MenuBar menu) {
+		MenuItem menuTheme = menu.addItem("Theme");
+		MenuItem system = menuTheme.getSubMenu().addItem("Browser preference");
+		MenuItem light = menuTheme.getSubMenu().addItem("Light");
+		MenuItem dark = menuTheme.getSubMenu().addItem("Dark");
+		List<MenuItem> items = List.of(system, light, dark);
+		List<ColorScheme.Value> schemes = List.of(ColorScheme.Value.LIGHT_DARK, ColorScheme.Value.LIGHT,
+				ColorScheme.Value.DARK);
+		ColorScheme.Value current = UI.getCurrent().getPage().getColorScheme();
+		for (int i = 0; i < items.size(); i++) {
+			MenuItem item = items.get(i);
+			ColorScheme.Value scheme = schemes.get(i);
+			item.setCheckable(true);
+			item.setChecked(scheme == current);
+			item.addClickListener(event -> {
+				UI.getCurrent().getPage().setColorScheme(scheme);
+				items.forEach(other -> other.setChecked(other == item));
+			});
+		}
 	}
 	
 	private void setSize(SizeOption newSize) {
@@ -660,22 +723,50 @@ public class GanttDemoView extends VerticalLayout {
 	private void insertNewStep() {
 		var step = createDefaultNewStep();
 		gantt.addStep(step);
+		addCaptionTooltip(gantt, step, null);
 	}
 
 	private Step createDefaultNewStep() {
 		Step step = new Step();
 		step.setCaption("New Step " + ++stepCounter);
-		step.setBackgroundColor(String.format("#%06x", new Random().nextInt(0xffffff + 1)));
-		step.setStartDate(LocalDateTime.of(2020, 4, 7, 0, 0));
-		step.setEndDate(LocalDateTime.of(2020, 4, 14, 0, 0));
+		step.setBackgroundColor(randomStepColor());
+		// Start a bit after the timeline's range start, so the step isn't drawn at the very edge.
+		LocalDateTime rangeStart = gantt.getStartDateTime();
+		switch (gantt.getResolution()) {
+		case Hour:
+			step.setStartDate(rangeStart.plusHours(1));
+			step.setEndDate(step.getStartDate().plusHours(4));
+			break;
+		case Week:
+			step.setStartDate(rangeStart.plusWeeks(1));
+			step.setEndDate(step.getStartDate().plusWeeks(4));
+			break;
+		default:
+			step.setStartDate(rangeStart.plusDays(1));
+			step.setEndDate(step.getStartDate().plusDays(7));
+			break;
+		}
 		return step;
+	}
+
+	/**
+	 * Returns a CSS variable reference to a demo step color. Colors are defined
+	 * in the theme's styles.css with light-dark(), so they adapt to the active
+	 * color scheme.
+	 */
+	private static String stepColor(String name) {
+		return "var(--demo-step-color-" + name + ")";
+	}
+
+	private static String randomStepColor() {
+		return stepColor(STEP_COLORS.get(RANDOM.nextInt(STEP_COLORS.size())));
 	}
 
 	private SubStep createDefaultSubStep(String ownerUid) {
 		var owner = gantt.getStep(ownerUid);
 		SubStep substep = new SubStep(owner);
 		substep.setCaption("New Sub Step");
-		substep.setBackgroundColor(String.format("#%06x", new Random().nextInt(0xffffff + 1)));
+		substep.setBackgroundColor(randomStepColor());
 		if(gantt.getSubStepElements(ownerUid).count() == 0) {
 			substep.setStartDate(owner.getStartDate());
 			substep.setEndDate(owner.getEndDate());
@@ -689,10 +780,10 @@ public class GanttDemoView extends VerticalLayout {
 	}
 	
 	enum SizeOption {
-		FULL_SIZE("100% x 100%"),
-		FULL_WIDTH("100% x auto"),
-		HALF_WIDTH("50% x 100%"),
-		HALF_HEIGHT("100% x 50%");
+		FULL_SIZE("Width 100%, height 100%"),
+		FULL_WIDTH("Width 100%, height auto"),
+		HALF_WIDTH("Width 50%, height 100%"),
+		HALF_HEIGHT("Width 100%, height 50%");
 		
 		private String text;
 		private SizeOption(String text) {

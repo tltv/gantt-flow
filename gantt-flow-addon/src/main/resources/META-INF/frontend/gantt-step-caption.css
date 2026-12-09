@@ -1,0 +1,13 @@
+/*
+ * A step caption that doesn't fit runs past the end of its step, up to
+ * --gantt-step-caption-overflow-width, and is then truncated. The caption ignores
+ * pointer events, so clicks and touches on it reach the step inside its bounds and
+ * the background outside them. A following sub-step is drawn over the caption.
+ * Steps with sub-steps are left out, because their caption works as a drag handle.
+ * Disabled with Gantt#setStepCaptionOverflow(false).
+ */
+gantt-element:not([step-caption-overflow='false']) gantt-step-element:not(.has-sub-steps)::part(step-label) {
+	width: max-content;
+	max-width: calc(100% + var(--gantt-step-caption-overflow-width, 8em));
+	pointer-events: none;
+}

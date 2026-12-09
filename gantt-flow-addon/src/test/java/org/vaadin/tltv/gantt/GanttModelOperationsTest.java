@@ -219,6 +219,7 @@ class GanttModelOperationsTest extends AttachedGanttTestBase {
 
     // sub steps follow a moved owner
 
+    @SuppressWarnings("deprecation")
     @Test
     void updateSubStepsByMovedOwnerShiftsSubSteps() {
         Step owner = step("owner", T9, T11);
@@ -239,6 +240,7 @@ class GanttModelOperationsTest extends AttachedGanttTestBase {
         assertEquals(T10.plusDays(1), gantt.getStepElement("s2").getStartDateTime());
     }
 
+    @SuppressWarnings("deprecation")
     @Test
     void updateSubStepsByMovedOwnerWithoutSubSteps() {
         gantt.addStep(step("owner"));

@@ -977,12 +977,14 @@ public class Gantt extends Component implements HasSize {
 
 	/**
 	 * Updates sub step start and end dates for moved owner step. Sub steps are
-	 * shifted so that the earliest sub step starts at the owner's start date. Use
-	 * {@link #updateSubStepsByMovedOwner(String, LocalDateTime)} to keep the sub
-	 * steps' offsets to the owner.
+	 * shifted so that the earliest sub step starts at the owner's start date.
 	 * 
 	 * @param stepUid Target owner step UID
+	 * @deprecated Doesn't keep the sub steps' offsets to the owner. Use
+	 *             {@link #updateSubStepsByMovedOwner(String, LocalDateTime)}
+	 *             instead.
 	 */
+	@Deprecated
     public void updateSubStepsByMovedOwner(String stepUid) {
     	Step step = getStep(stepUid);
 		// update sub-steps by moved owner

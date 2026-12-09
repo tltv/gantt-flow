@@ -50,6 +50,10 @@ import com.vaadin.flow.router.Route;
 @Route("")
 public class GanttDemoView extends VerticalLayout {
 
+	private static final List<String> STEP_COLORS = List.of("blue", "green", "red", "orange", "yellow",
+			"purple", "teal", "pink", "lime", "mint", "cyan", "indigo", "magenta", "brown", "slate", "olive");
+	private static final Random RANDOM = new Random();
+
 	private Gantt gantt;
 	private FlexLayout scrollWrapper;
 	private Grid<Step> grid;
@@ -131,29 +135,29 @@ public class GanttDemoView extends VerticalLayout {
 
 		Step step1 = new Step();
 		step1.setCaption("New Step 1");
-		step1.setBackgroundColor("#9cfb84");
+		step1.setBackgroundColor(stepColor("green"));
 		step1.setStartDate(LocalDateTime.of(2020, 4, 7, 0, 0));
 		step1.setEndDate(LocalDateTime.of(2020, 4, 11, 0, 0));
 		
 		Step step2 = new Step();
 		step2.setCaption("New Step 2");
-		step2.setBackgroundColor("#a3d9ff");
+		step2.setBackgroundColor(stepColor("blue"));
 		step2.setStartDate(LocalDateTime.of(2020, 4, 7, 0, 0));
 		step2.setEndDate(LocalDateTime.of(2020, 4, 11, 0, 0));
 		
 		SubStep subStepA = new SubStep(step2);
 		subStepA.setCaption("R");
-		subStepA.setBackgroundColor("red");
+		subStepA.setBackgroundColor(stepColor("red"));
 		subStepA.setStartDate(LocalDateTime.of(2020, 4, 7, 0, 0));
 		subStepA.setEndDate(LocalDateTime.of(2020, 4, 8, 0, 0));
 		SubStep subStepB = new SubStep(step2);
 		subStepB.setCaption("G");
-		subStepB.setBackgroundColor("lightgreen");
+		subStepB.setBackgroundColor(stepColor("green"));
 		subStepB.setStartDate(LocalDateTime.of(2020, 4, 8, 0, 0));
 		subStepB.setEndDate(LocalDateTime.of(2020, 4, 9, 0, 0));
 		SubStep subStepC = new SubStep(step2);
 		subStepC.setCaption("B");
-		subStepC.setBackgroundColor("lightblue");
+		subStepC.setBackgroundColor(stepColor("blue"));
 		subStepC.setStartDate(LocalDateTime.of(2020, 4, 9, 0, 0));
 		subStepC.setEndDate(LocalDateTime.of(2020, 4, 11, 0, 0));
 
@@ -689,17 +693,30 @@ public class GanttDemoView extends VerticalLayout {
 	private Step createDefaultNewStep() {
 		Step step = new Step();
 		step.setCaption("New Step " + ++stepCounter);
-		step.setBackgroundColor(String.format("#%06x", new Random().nextInt(0xffffff + 1)));
+		step.setBackgroundColor(randomStepColor());
 		step.setStartDate(LocalDateTime.of(2020, 4, 7, 0, 0));
 		step.setEndDate(LocalDateTime.of(2020, 4, 14, 0, 0));
 		return step;
+	}
+
+	/**
+	 * Returns a CSS variable reference to a demo step color. Colors are defined
+	 * in the theme's styles.css with light-dark(), so they adapt to the active
+	 * color scheme.
+	 */
+	private static String stepColor(String name) {
+		return "var(--demo-step-color-" + name + ")";
+	}
+
+	private static String randomStepColor() {
+		return stepColor(STEP_COLORS.get(RANDOM.nextInt(STEP_COLORS.size())));
 	}
 
 	private SubStep createDefaultSubStep(String ownerUid) {
 		var owner = gantt.getStep(ownerUid);
 		SubStep substep = new SubStep(owner);
 		substep.setCaption("New Sub Step");
-		substep.setBackgroundColor(String.format("#%06x", new Random().nextInt(0xffffff + 1)));
+		substep.setBackgroundColor(randomStepColor());
 		if(gantt.getSubStepElements(ownerUid).count() == 0) {
 			substep.setStartDate(owner.getStartDate());
 			substep.setEndDate(owner.getEndDate());

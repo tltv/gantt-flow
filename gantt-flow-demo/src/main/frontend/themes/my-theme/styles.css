@@ -25,6 +25,29 @@ html[theme~="dark"] gantt-element {
     }
 }
 
+/*
+ * Step colors used by the demo. Light scheme uses pastel colors for dark text,
+ * dark scheme uses deeper colors for light text.
+ */
+html {
+    --demo-step-color-blue: light-dark(#a3d9ff, #1f5f8b);
+    --demo-step-color-green: light-dark(#a8e6a1, #2e6b34);
+    --demo-step-color-red: light-dark(#ffaaa5, #8b2f2f);
+    --demo-step-color-orange: light-dark(#ffcc99, #8a5220);
+    --demo-step-color-yellow: light-dark(#ffe88a, #7a6516);
+    --demo-step-color-purple: light-dark(#d4b8ff, #5b3a8c);
+    --demo-step-color-teal: light-dark(#9fe6dc, #1f6b63);
+    --demo-step-color-pink: light-dark(#ffb3d9, #8c2f60);
+    --demo-step-color-lime: light-dark(#d4f28a, #55701c);
+    --demo-step-color-mint: light-dark(#b3f0cc, #1f6e4a);
+    --demo-step-color-cyan: light-dark(#a6ecff, #146580);
+    --demo-step-color-indigo: light-dark(#b8c2ff, #3b4790);
+    --demo-step-color-magenta: light-dark(#f2b3f5, #7e2e85);
+    --demo-step-color-brown: light-dark(#e0c3a8, #6b4a30);
+    --demo-step-color-slate: light-dark(#c5d0dc, #45556a);
+    --demo-step-color-olive: light-dark(#dcd9a3, #5e5a26);
+}
+
 gantt-element > gantt-step-element {
     margin-top: 5px;
     margin-bottom: 5px;

@@ -9,7 +9,6 @@ import static org.vaadin.tltv.gantt.TestSteps.subStep;
 
 import java.time.LocalDateTime;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 class SubStepTest {
@@ -74,7 +73,6 @@ class SubStepTest {
         assertEquals(OWNER_END, owner.getEndDate());
     }
 
-    @Disabled("Known bug: only the owner start is extended when the sub step exceeds both ends (else-if)")
     @Test
     void updateOwnerDatesExtendsBothEnds() {
         Step owner = step("owner", OWNER_START, OWNER_END);

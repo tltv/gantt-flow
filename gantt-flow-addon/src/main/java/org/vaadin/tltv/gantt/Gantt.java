@@ -104,6 +104,7 @@ public class Gantt extends Component implements HasSize {
 	private final ListSignal<Step> stepsSignal = new ListSignal<>();
 	private final Map<String, ListSignal<SubStep>> subStepsSignals = new HashMap<>();
 	private final Map<String, StepElement> preCachedStepElements = new HashMap<>();
+	private final Map<String, Registration> stepElementBindings = new HashMap<>();
 
 	/**
 	 * Default constructor with default settings. Sets locale to match
@@ -121,7 +122,6 @@ public class Gantt extends Component implements HasSize {
 			moveStep(indexOf(event.getNewUid()), event.getAnyStep(), true);
 			fireMoveListeners(event);
 		});
-		Map<String, Registration> stepElementBindings = new  HashMap<>();
 		ElementEffect.bindChildren(getElement(), stepsSignal,
 				step -> {
 					StepElement stepElement = createStepElement(ensureUID(step.peek()));
@@ -688,7 +688,7 @@ public class Gantt extends Component implements HasSize {
 				removeSubStepFromSignal((SubStep) removedStepElement.getModel());
 				refresh(((SubStep) removedStepElement.getModel()).getOwner().getUid());
 			} else {
-				removeStepFromSignal((Step) removedStepElement.getModel());
+				removeStepFromSignal((Step) removedStepElement.getModel(), !fireDataEvent);
 				if (fireDataEvent) {
 					fireDataChangeEvent(DataEvent.STEP_REMOVE, Stream.of((Step) removedStepElement.getModel()));
 				}
@@ -698,8 +698,23 @@ public class Gantt extends Component implements HasSize {
 		return false;
 	}
 
-	private void removeStepFromSignal(Step step) {
+	/**
+	 * Removes the step from the steps signal. Sub steps are kept when the step is
+	 * only hidden, like when a caption TreeGrid row is collapsed.
+	 */
+	private void removeStepFromSignal(Step step, boolean keepSubSteps) {
 		stepsSignal.remove(stepsSignal.peek().get(stepsSignal.peekValues().toList().indexOf(step)));
+		var binding = stepElementBindings.remove(step.getUid());
+		if (binding != null) {
+			binding.remove();
+		}
+		preCachedStepElements.remove(step.getUid());
+		if (!keepSubSteps) {
+			var subSteps = subStepsSignals.remove(step.getUid());
+			if (subSteps != null) {
+				subSteps.peekValues().forEach(subStep -> preCachedStepElements.remove(subStep.getUid()));
+			}
+		}
 	}
 
 	private void removeSubStepFromSignal(SubStep subStep) {

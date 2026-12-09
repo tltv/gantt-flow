@@ -227,6 +227,20 @@ class CaptionGridTest extends AttachedGanttTestBase {
         }
 
         @Test
+        void subStepsOfChildStepSurviveCollapseAndExpand() {
+            Step a1 = step("a1");
+            addChildren(a, a1);
+            tester.expand(0);
+            gantt.addSubStep(TestSteps.subStep(a1, "a1-sub", a1.getStartDate(), a1.getEndDate()));
+
+            tester.collapse(0);
+            tester.expand(0);
+
+            assertSame(a1, gantt.getSubStep("a1-sub").getOwner());
+            assertEquals(List.of("a1-sub"), childElementUids("a1"));
+        }
+
+        @Test
         void expandFromServerAddsChildSteps() {
             addChildren(b, step("b1"));
 

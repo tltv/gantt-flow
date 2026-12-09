@@ -345,6 +345,16 @@ class GanttEventsTest extends AttachedGanttTestBase {
     }
 
     @Test
+    void removeSubStepFiresNoEvent() {
+        recordDataChanges();
+
+        gantt.removeAnyStep("a1");
+        gantt.removeAnyStep(subStep(a, "unknown", T9, T10));
+
+        assertTrue(dataChanges.isEmpty());
+    }
+
+    @Test
     void removeUnknownStepFiresNoEvent() {
         recordDataChanges();
 

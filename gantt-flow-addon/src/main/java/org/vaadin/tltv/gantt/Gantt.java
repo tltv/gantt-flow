@@ -689,9 +689,9 @@ public class Gantt extends Component implements HasSize {
 				refresh(((SubStep) removedStepElement.getModel()).getOwner().getUid());
 			} else {
 				removeStepFromSignal((Step) removedStepElement.getModel());
-			}
-			if(fireDataEvent) {
-				fireDataChangeEvent(DataEvent.STEP_REMOVE, Stream.of((Step) removedStepElement.getModel()));
+				if (fireDataEvent) {
+					fireDataChangeEvent(DataEvent.STEP_REMOVE, Stream.of((Step) removedStepElement.getModel()));
+				}
 			}
 			return true;
 		}

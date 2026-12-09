@@ -568,7 +568,14 @@ public class GanttDemoView extends VerticalLayout {
 		});
 		movableStepsBetweenRows.setCheckable(true);
 		movableStepsBetweenRows.setChecked(gantt.isMovableStepsBetweenRows());
-		
+
+		MenuItem extendOwnerStepOnly = menuEdit.getSubMenu().addItem("Extend owner step only by sub steps");
+		extendOwnerStepOnly.addClickListener(event -> {
+			gantt.setExtendOwnerStepOnly(event.getSource().isChecked());
+		});
+		extendOwnerStepOnly.setCheckable(true);
+		extendOwnerStepOnly.setChecked(gantt.isExtendOwnerStepOnly());
+
 		MenuItem menuAdd = menu.addItem("Add new Step");
 		menuAdd.addClickListener(event -> insertNewStep());
 		

@@ -4,6 +4,8 @@ html[theme~="dark"] {
     --timeline-col-weekend: var(--lumo-shade-40pct);
     --timeline-row-even-background: var(--lumo-shade-10pct);
     --timeline-col-even-background-color: var(--lumo-shade-10pct);
+    --timeline-col-current: #d9b44a;
+    --timeline-col-current-color: rgba(0, 0, 0, 0.87);
 }
 
 html[theme~="dark"] gantt-element {
@@ -19,6 +21,8 @@ html[theme~="dark"] gantt-element {
         --timeline-col-weekend: var(--lumo-shade-40pct);
         --timeline-row-even-background: var(--lumo-shade-10pct);
         --timeline-col-even-background-color: var(--lumo-shade-10pct);
+        --timeline-col-current: #d9b44a;
+        --timeline-col-current-color: rgba(0, 0, 0, 0.87);
     }
 
     html[theme~="light-dark"] gantt-element, html[theme~="dark-light"] gantt-element {

@@ -17,7 +17,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.vaadin.tltv.gantt.model.Step;
@@ -344,8 +343,6 @@ class CaptionGridTest extends AttachedGanttTestBase {
             assertFalse(grid.getTreeData().contains(gantt.getStep("d")));
         }
 
-        @Disabled("Known bug: removeCaptionGrid() leaves the TreeGrid expand/collapse listeners, "
-                + "so the removed grid still adds and removes Gantt steps")
         @Test
         void removedTreeGridNoLongerChangesSteps() {
             addChildren(a, step("a1"));
@@ -354,6 +351,17 @@ class CaptionGridTest extends AttachedGanttTestBase {
             tester.expand(0);
 
             assertEquals(List.of("a", "b", "c"), stepUids(gantt.getSteps()));
+        }
+
+        @Test
+        void collapseInRemovedTreeGridKeepsSteps() {
+            addChildren(a, step("a1"));
+            tester.expand(0);
+            gantt.removeCaptionGrid();
+
+            tester.collapse(0);
+
+            assertEquals(List.of("a", "a1", "b", "c"), stepUids(gantt.getSteps()));
         }
     }
 

@@ -117,6 +117,26 @@ class GanttEventsTest extends AttachedGanttTestBase {
     }
 
     @Test
+    void moveSubStepWithinRowFitsOwnerDates() {
+        tester.moveStep("a1", "a", "2026-01-01T11:00:00", "2026-01-01T12:00:00");
+
+        assertEquals(LocalDateTime.of(2026, 1, 1, 11, 0), a.getStartDate());
+        assertEquals(LocalDateTime.of(2026, 1, 1, 12, 0), a.getEndDate());
+        assertEquals(LocalDateTime.of(2026, 1, 1, 11, 0), gantt.getStepElement("a").getStartDateTime());
+        assertEquals(LocalDateTime.of(2026, 1, 1, 12, 0), gantt.getStepElement("a").getEndDateTime());
+    }
+
+    @Test
+    void moveSubStepWithinRowKeepsOwnerDatesWhenExtendOwnerStepOnly() {
+        gantt.setExtendOwnerStepOnly(true);
+
+        tester.moveStep("a1", "a", "2026-01-01T11:00:00", "2026-01-01T12:00:00");
+
+        assertEquals(LocalDateTime.of(2026, 1, 1, 8, 0), a.getStartDate());
+        assertEquals(LocalDateTime.of(2026, 1, 1, 17, 0), a.getEndDate());
+    }
+
+    @Test
     void moveSubStepToAnotherRowChangesOwner() {
         tester.moveStep("a1", "b", "2026-01-01T11:00:00", "2026-01-01T12:00:00");
 

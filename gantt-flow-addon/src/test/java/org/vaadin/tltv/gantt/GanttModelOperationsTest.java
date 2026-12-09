@@ -165,8 +165,29 @@ class GanttModelOperationsTest extends AttachedGanttTestBase {
     }
 
     @Test
-    void moveSubStepExtendsNewOwnerDates() {
+    void extendOwnerStepOnlyIsDisabledByDefault() {
+        assertFalse(gantt.isExtendOwnerStepOnly());
+    }
+
+    @Test
+    void moveSubStepFitsNewOwnerDates() {
         addThreeSteps();
+        LocalDateTime earlier = T8.minusHours(3);
+        SubStep sub = subStep(a, "a1", earlier, T9);
+        gantt.addSubStep(sub);
+
+        gantt.moveSubStep(1, sub);
+
+        assertEquals(earlier, b.getStartDate());
+        assertEquals(T9, b.getEndDate());
+        assertEquals(earlier, gantt.getStepElement("b").getStartDateTime());
+        assertEquals(T9, gantt.getStepElement("b").getEndDateTime());
+    }
+
+    @Test
+    void moveSubStepExtendsNewOwnerDatesWhenExtendOwnerStepOnly() {
+        addThreeSteps();
+        gantt.setExtendOwnerStepOnly(true);
         LocalDateTime earlier = T8.minusHours(3);
         SubStep sub = subStep(a, "a1", earlier, T9);
         gantt.addSubStep(sub);
@@ -176,6 +197,67 @@ class GanttModelOperationsTest extends AttachedGanttTestBase {
         assertEquals(earlier, b.getStartDate());
         assertEquals(T17, b.getEndDate());
         assertEquals(earlier, gantt.getStepElement("b").getStartDateTime());
+    }
+
+    @Test
+    void moveSubStepWithinOwnerFitsOwnerDates() {
+        addThreeSteps();
+        SubStep first = subStep(a, "a1", T9, T10);
+        SubStep second = subStep(a, "a2", T10, T11);
+        gantt.addSubStep(first);
+        gantt.addSubStep(second);
+        first.setStartDate(T10);
+        first.setEndDate(T11);
+
+        gantt.moveSubStep(0, first);
+
+        assertEquals(T10, a.getStartDate());
+        assertEquals(T11, a.getEndDate());
+        assertEquals(T10, gantt.getStepElement("a").getStartDateTime());
+        assertEquals(T11, gantt.getStepElement("a").getEndDateTime());
+    }
+
+    @Test
+    void moveSubStepWithinOwnerKeepsOwnerDatesWhenExtendOwnerStepOnly() {
+        addThreeSteps();
+        gantt.setExtendOwnerStepOnly(true);
+        SubStep sub = subStep(a, "a1", T9, T10);
+        gantt.addSubStep(sub);
+        sub.setStartDate(T10);
+        sub.setEndDate(T11);
+
+        gantt.moveSubStep(0, sub);
+
+        assertEquals(T8, a.getStartDate());
+        assertEquals(T17, a.getEndDate());
+    }
+
+    @Test
+    void moveSubStepToAnotherOwnerFitsPreviousOwnerDates() {
+        addThreeSteps();
+        gantt.addSubStep(subStep(a, "a1", T9, T10));
+        SubStep moved = subStep(a, "a2", T10, T11);
+        gantt.addSubStep(moved);
+
+        gantt.moveSubStep(1, moved);
+
+        assertEquals(T9, a.getStartDate());
+        assertEquals(T10, a.getEndDate());
+        assertEquals(T10, gantt.getStepElement("a").getEndDateTime());
+    }
+
+    @Test
+    void moveSubStepToAnotherOwnerKeepsPreviousOwnerDatesWhenExtendOwnerStepOnly() {
+        addThreeSteps();
+        gantt.setExtendOwnerStepOnly(true);
+        gantt.addSubStep(subStep(a, "a1", T9, T10));
+        SubStep moved = subStep(a, "a2", T10, T11);
+        gantt.addSubStep(moved);
+
+        gantt.moveSubStep(1, moved);
+
+        assertEquals(T8, a.getStartDate());
+        assertEquals(T17, a.getEndDate());
     }
 
     @Test

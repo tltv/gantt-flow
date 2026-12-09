@@ -177,8 +177,7 @@ public class GanttDemoView extends VerticalLayout {
 			event.getAnyStep().setEndDate(event.getEnd());
 			
 			if(event.getAnyStep().isSubstep()) {
-				((SubStep) event.getAnyStep()).updateOwnerDatesBySubStep();
-				event.getSource().refresh(((SubStep) event.getAnyStep()).getOwner().getUid());
+				event.getSource().updateOwnerDatesBySubStep((SubStep) event.getAnyStep());
 			}
 		});
 		

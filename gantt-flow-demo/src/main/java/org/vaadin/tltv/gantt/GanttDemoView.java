@@ -713,10 +713,10 @@ public class GanttDemoView extends VerticalLayout {
 	}
 	
 	enum SizeOption {
-		FULL_SIZE("100% x 100%"),
-		FULL_WIDTH("100% x auto"),
-		HALF_WIDTH("50% x 100%"),
-		HALF_HEIGHT("100% x 50%");
+		FULL_SIZE("Width 100%, height 100%"),
+		FULL_WIDTH("Width 100%, height auto"),
+		HALF_WIDTH("Width 50%, height 100%"),
+		HALF_HEIGHT("Width 100%, height 50%");
 		
 		private String text;
 		private SizeOption(String text) {

@@ -230,6 +230,21 @@ class GanttSignalTest {
         assertEquals(List.of("b", "c", "a"), uids(gantt.getSteps()));
     }
 
+    @Test
+    void updateSubStepsByMovedOwnerWithPreviousStartWorksDetached() {
+        Step owner = step("owner");
+        gantt.addStep(owner);
+        SubStep sub = subStep(owner, "sub", T9, T10);
+        gantt.addSubStep(sub);
+        LocalDateTime previousStart = owner.getStartDate();
+
+        owner.setStartDate(previousStart.plusDays(2));
+        gantt.updateSubStepsByMovedOwner("owner", previousStart);
+
+        assertEquals(T9.plusDays(2), sub.getStartDate());
+        assertEquals(T10.plusDays(2), sub.getEndDate());
+    }
+
     private static List<String> uids(Stream<? extends GanttStep> steps) {
         return steps.map(GanttStep::getUid).collect(Collectors.toList());
     }

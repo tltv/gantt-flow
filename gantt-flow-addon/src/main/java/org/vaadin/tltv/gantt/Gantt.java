@@ -100,6 +100,8 @@ public class Gantt extends Component implements HasSize {
 	private Grid<Step> captionGrid;
 	private Registration captionGridDataChangeListener;
 	private Registration captionGridColumnResizeListener;
+	private Registration captionTreeGridExpandListener;
+	private Registration captionTreeGridCollapseListener;
 	private final Set<ComponentEventListener<StepMoveEvent>> moveListeners = new HashSet<>();
 	private final ListSignal<Step> stepsSignal = new ListSignal<>();
 	private final Map<String, ListSignal<SubStep>> subStepsSignals = new HashMap<>();
@@ -1111,10 +1113,10 @@ public class Gantt extends Component implements HasSize {
 		var dataProvider = new TreeDataProvider<>(treeData,
 				HierarchicalDataProvider.HierarchyFormat.FLATTENED);
 		grid.setDataProvider(dataProvider);
-		grid.addExpandListener(event -> {
+		captionTreeGridExpandListener = grid.addExpandListener(event -> {
 			addChildStepRecursively(grid, event.getItems(), new AtomicInteger(), false);
 		});
-		grid.addCollapseListener(event -> {
+		captionTreeGridCollapseListener = grid.addCollapseListener(event -> {
 			removeChildStepRecursively(grid, event.getItems());
 		});
 		captionGridDataChangeListener = addDataChangeListener(event -> {
@@ -1322,6 +1324,12 @@ public class Gantt extends Component implements HasSize {
 		if(captionGrid != null) {
 			captionGridDataChangeListener.remove();
 			captionGridColumnResizeListener.remove();
+			if (captionTreeGridExpandListener != null) {
+				captionTreeGridExpandListener.remove();
+				captionTreeGridCollapseListener.remove();
+				captionTreeGridExpandListener = null;
+				captionTreeGridCollapseListener = null;
+			}
 			getElement().executeJs("this.registerScrollElement(null)");
 			getElement().executeJs("this.alwaysShowHorizontalScrollbar = false;");
 			captionGrid = null;

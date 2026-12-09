@@ -13,7 +13,6 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -121,7 +120,6 @@ class GanttPropertiesTest {
         assertEquals(LocalDate.of(2026, 2, 2), gantt.getEndDate());
     }
 
-    @Disabled("Known bug: getStartDate() parses only yyyy-MM-dd and fails with Hour resolution attribute value")
     @Test
     void startDateWithHourResolution() {
         gantt.setResolution(Resolution.Hour);

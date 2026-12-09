@@ -254,7 +254,7 @@ public class Gantt extends Component implements HasSize {
 	 * @return Inclusive {@link LocaDate}
 	 */
 	public LocalDate getStartDate() {
-		return LocalDate.from(GanttUtil.parseDate(getElement().getAttribute("start")));
+		return LocalDate.from(GanttUtil.parse(getElement().getAttribute("start")));
 	}
 	
 	/**

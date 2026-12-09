@@ -303,7 +303,6 @@ class GanttModelOperationsTest extends AttachedGanttTestBase {
         assertNull(gantt.getAnyStep("a1"));
     }
 
-    @Disabled("Suspected bug: sub steps of a removed step are still returned by getSubSteps() and getSubStep(uid)")
     @Test
     void removeStepRemovesSubStepsFromModel() {
         addThreeSteps();
@@ -313,6 +312,19 @@ class GanttModelOperationsTest extends AttachedGanttTestBase {
 
         assertEquals(List.of(), stepUids(gantt.getSubSteps()));
         assertNull(gantt.getSubStep("a1"));
+    }
+
+    @Test
+    void removedStepAddedAgainShowsOnlyNewSubSteps() {
+        addThreeSteps();
+        gantt.addSubStep(subStep(a, "a1", T9, T10));
+        gantt.removeStep(a);
+
+        gantt.addStep(a);
+        gantt.addSubStep(subStep(a, "a2", T10, T11));
+
+        assertEquals(List.of("a2"), stepUids(gantt.getSubSteps()));
+        assertEquals(List.of("a2"), childElementUids("a"));
     }
 
     @Test

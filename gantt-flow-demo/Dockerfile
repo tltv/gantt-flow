@@ -7,6 +7,7 @@ COPY pom.xml ./pom.xml
 COPY gantt-flow-addon/pom.xml ./gantt-flow-addon/pom.xml
 COPY gantt-flow-addon/src ./gantt-flow-addon/src
 COPY gantt-flow-demo/pom.xml ./gantt-flow-demo/pom.xml
+COPY gantt-flow-demo/.npmrc ./gantt-flow-demo/.npmrc
 COPY gantt-flow-demo/src ./gantt-flow-demo/src
 
 RUN mvn -B -pl gantt-flow-demo -am install -DskipTests

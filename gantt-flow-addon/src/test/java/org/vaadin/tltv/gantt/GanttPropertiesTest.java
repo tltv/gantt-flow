@@ -42,6 +42,18 @@ class GanttPropertiesTest {
         assertTrue(gantt.isMovableSteps());
         assertTrue(gantt.isResizableSteps());
         assertTrue(gantt.isMovableStepsBetweenRows());
+        assertTrue(gantt.isStepCaptionOverflow());
+    }
+
+    @Test
+    void stepCaptionOverflow() {
+        gantt.setStepCaptionOverflow(false);
+        assertFalse(gantt.isStepCaptionOverflow());
+        assertEquals("false", gantt.getElement().getAttribute("step-caption-overflow"));
+
+        gantt.setStepCaptionOverflow(true);
+        assertTrue(gantt.isStepCaptionOverflow());
+        assertFalse(gantt.getElement().hasAttribute("step-caption-overflow"));
     }
 
     @ParameterizedTest

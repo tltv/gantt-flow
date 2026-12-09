@@ -95,7 +95,10 @@ import tools.jackson.databind.node.ArrayNode;
 @NpmPackage(value = "tltv-timeline-element", version = "1.1.2")
 @JsModule("tltv-gantt-element")
 @CssImport("./gantt-grid.css")
+@CssImport("./gantt-step-caption.css")
 public class Gantt extends Component implements HasSize {
+
+	private static final String STEP_CAPTION_OVERFLOW_ATTRIBUTE = "step-caption-overflow";
 
 	private Grid<Step> captionGrid;
 	private Registration captionGridDataChangeListener;
@@ -435,6 +438,36 @@ public class Gantt extends Component implements HasSize {
 	 */
 	public boolean isMovableStepsBetweenRows() {
 		return getElement().getProperty("movableStepsBetweenRows", true); 
+	}
+
+	/**
+	 * Set whether a step caption that doesn't fit in its step may overflow past
+	 * the step's end. The overflow is limited by the
+	 * <code>--gantt-step-caption-overflow-width</code> CSS custom property
+	 * (default <code>8em</code>), after which the caption is truncated. The
+	 * overflowing caption ignores pointer events, so clicks and touches on it
+	 * reach the step inside its bounds and the background outside them. Steps
+	 * with sub-steps are not affected. Default is <code>true</code>.
+	 *
+	 * @param enabled <code>true</code> to let captions overflow, <code>false</code>
+	 *                to truncate them at the step's end
+	 */
+	public void setStepCaptionOverflow(boolean enabled) {
+		if (enabled) {
+			getElement().removeAttribute(STEP_CAPTION_OVERFLOW_ATTRIBUTE);
+		} else {
+			getElement().setAttribute(STEP_CAPTION_OVERFLOW_ATTRIBUTE, "false");
+		}
+	}
+
+	/**
+	 * Get whether a step caption that doesn't fit in its step may overflow past
+	 * the step's end. Default is <code>true</code>.
+	 *
+	 * @see #setStepCaptionOverflow(boolean)
+	 */
+	public boolean isStepCaptionOverflow() {
+		return !"false".equals(getElement().getAttribute(STEP_CAPTION_OVERFLOW_ATTRIBUTE));
 	}
 	
 	/**

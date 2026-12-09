@@ -19,6 +19,7 @@ import java.util.stream.Stream;
 import org.vaadin.tltv.gantt.element.StepElement;
 import org.vaadin.tltv.gantt.event.GanttClickEvent;
 import org.vaadin.tltv.gantt.event.StepClickEvent;
+import org.vaadin.tltv.gantt.model.GanttStep;
 import org.vaadin.tltv.gantt.model.Resolution;
 import org.vaadin.tltv.gantt.model.Step;
 import org.vaadin.tltv.gantt.model.SubStep;
@@ -176,12 +177,18 @@ public class GanttDemoView extends VerticalLayout {
 			}
 		});
 		
-		// Tooltips
-		gantt.getStepElement(kickoff.getUid()).addTooltip("Kickoff meeting with the stakeholders");
-		gantt.getStepElement(development.getUid()).addTooltip("Front end and back end implementation");
-		gantt.getStepElement(content.getUid()).addTooltip("Move existing pages to the new site");
-		gantt.getStepElement(launch.getUid()).addTooltip("Go-live of the new website");
-		gantt.getStepElement(designReview.getUid()).addTooltip("Stakeholders approve the final design");
+		// Tooltips show the full caption, which may be cut off in a short step, and an optional description.
+		addCaptionTooltip(gantt, kickoff, "Kickoff meeting with the stakeholders");
+		addCaptionTooltip(gantt, requirements, null);
+		addCaptionTooltip(gantt, design, null);
+		addCaptionTooltip(gantt, development, "Front end and back end implementation");
+		addCaptionTooltip(gantt, content, "Move existing pages to the new site");
+		addCaptionTooltip(gantt, testing, null);
+		addCaptionTooltip(gantt, launch, "Go-live of the new website");
+		addCaptionTooltip(gantt, retrospective, null);
+		addCaptionTooltip(gantt, wireframes, null);
+		addCaptionTooltip(gantt, visualDesign, null);
+		addCaptionTooltip(gantt, designReview, "Stakeholders approve the final design");
 
 		// Progress bars
 		gantt.getStepElement(kickoff.getUid()).add(createProgressBar(100));
@@ -215,6 +222,11 @@ public class GanttDemoView extends VerticalLayout {
 		subStep.setStartDate(start.atStartOfDay());
 		subStep.setEndDate(end.atStartOfDay());
 		return subStep;
+	}
+
+	private static void addCaptionTooltip(Gantt gantt, GanttStep step, String description) {
+		gantt.getStepElement(step.getUid())
+				.addTooltip(description == null ? step.getCaption() : step.getCaption() + "\n" + description);
 	}
 
 	private ProgressBar createProgressBar(double initialProgress) {
@@ -323,6 +335,7 @@ public class GanttDemoView extends VerticalLayout {
 	private void onHandleAddSubStepContextMenuAction(String uid) {
 		var substep = createDefaultSubStep(uid);
 		gantt.addSubStep(substep);
+		addCaptionTooltip(gantt, substep, null);
 		addDynamicSubStepContextMenu(gantt.getStepElement(substep.getUid()));
 		
 	}
@@ -334,6 +347,7 @@ public class GanttDemoView extends VerticalLayout {
 			step.setEndDate(startDate.plusDays(7));
 		}
 		gantt.addStep(index, step);
+		addCaptionTooltip(gantt, step, null);
 	}
 	
 	private void onGanttBackgroundClick(GanttClickEvent event) {
@@ -522,6 +536,15 @@ public class GanttDemoView extends VerticalLayout {
 		});
 		showCurrentTime.setCheckable(true);
 		showCurrentTime.setChecked(gantt.isCurrentTimeVisible());
+
+		MenuItem stepCaptionOverflow = menuView.getSubMenu().addItem("Overflowing step captions");
+		stepCaptionOverflow.addClickListener(event -> {
+			gantt.setStepCaptionOverflow(event.getSource().isChecked());
+		});
+		stepCaptionOverflow.setCheckable(true);
+		stepCaptionOverflow.setChecked(gantt.isStepCaptionOverflow());
+		stepCaptionOverflow.setTooltipText("Checked: a caption that doesn't fit runs a bit past the end of its step. "
+				+ "Unchecked: the caption is cut off at the step's end.");
 		
 		MenuItem showCaptionGrid = menuView.getSubMenu().addItem("Show Caption Grid");
 		MenuItem showCaptionTreeGrid = menuView.getSubMenu().addItem("Show Caption TreeGrid");
@@ -700,6 +723,7 @@ public class GanttDemoView extends VerticalLayout {
 	private void insertNewStep() {
 		var step = createDefaultNewStep();
 		gantt.addStep(step);
+		addCaptionTooltip(gantt, step, null);
 	}
 
 	private Step createDefaultNewStep() {

@@ -8,6 +8,7 @@ html[theme~="dark"] {
 
 html[theme~="dark"] gantt-element {
     --grid-line-color: var(--lumo-contrast-10pct);
+    --timeline-border-color: var(--lumo-contrast-10pct);
 }
 
 /* Browser preference (ColorScheme LIGHT_DARK / DARK_LIGHT) */
@@ -22,6 +23,7 @@ html[theme~="dark"] gantt-element {
 
     html[theme~="light-dark"] gantt-element, html[theme~="dark-light"] gantt-element {
         --grid-line-color: var(--lumo-contrast-10pct);
+        --timeline-border-color: var(--lumo-contrast-10pct);
     }
 }
 

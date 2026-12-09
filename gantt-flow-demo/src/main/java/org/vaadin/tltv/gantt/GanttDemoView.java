@@ -569,12 +569,15 @@ public class GanttDemoView extends VerticalLayout {
 		movableStepsBetweenRows.setCheckable(true);
 		movableStepsBetweenRows.setChecked(gantt.isMovableStepsBetweenRows());
 
-		MenuItem extendOwnerStepOnly = menuEdit.getSubMenu().addItem("Extend owner step only by sub steps");
-		extendOwnerStepOnly.addClickListener(event -> {
-			gantt.setExtendOwnerStepOnly(event.getSource().isChecked());
+		MenuItem fitOwnerStepToSubSteps = menuEdit.getSubMenu().addItem("Fit step to its sub-steps");
+		fitOwnerStepToSubSteps.addClickListener(event -> {
+			gantt.setExtendOwnerStepOnly(!event.getSource().isChecked());
 		});
-		extendOwnerStepOnly.setCheckable(true);
-		extendOwnerStepOnly.setChecked(gantt.isExtendOwnerStepOnly());
+		fitOwnerStepToSubSteps.setCheckable(true);
+		fitOwnerStepToSubSteps.setChecked(!gantt.isExtendOwnerStepOnly());
+		fitOwnerStepToSubSteps.setTooltipText("Checked: moving a sub-step resizes its step to start at the "
+				+ "earliest sub-step and end at the latest one, so the step can also shrink. "
+				+ "Unchecked: the step only grows when a sub-step is moved outside of it.");
 
 		MenuItem menuAdd = menu.addItem("Add new Step");
 		menuAdd.addClickListener(event -> insertNewStep());

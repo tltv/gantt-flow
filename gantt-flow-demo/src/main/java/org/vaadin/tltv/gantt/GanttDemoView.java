@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -721,28 +722,40 @@ public class GanttDemoView extends VerticalLayout {
 	}
 	
 	private void insertNewStep() {
-		var step = createDefaultNewStep();
-		gantt.addStep(step);
-		addCaptionTooltip(gantt, step, null);
+		// Place the new step near the start of the visible part of the timeline,
+		// or near the range start if the timeline isn't rendered yet.
+		gantt.fetchVisibleRange(visibleRange -> {
+			var step = visibleRange != null ? createDefaultNewStep(visibleRange.start()) : createDefaultNewStep();
+			gantt.addStep(step);
+			addCaptionTooltip(gantt, step, null);
+		});
 	}
 
 	private Step createDefaultNewStep() {
+		return createDefaultNewStep(gantt.getStartDateTime());
+	}
+
+	/**
+	 * Creates a new step starting a bit after the given date and time, so the
+	 * step isn't drawn at the very edge. Uses whole hours in Hour resolution
+	 * and whole days otherwise.
+	 */
+	private Step createDefaultNewStep(LocalDateTime near) {
 		Step step = new Step();
 		step.setCaption("New Step " + ++stepCounter);
 		step.setBackgroundColor(randomStepColor());
-		// Start a bit after the timeline's range start, so the step isn't drawn at the very edge.
-		LocalDateTime rangeStart = gantt.getStartDateTime();
+		LocalDateTime startOfDay = near.truncatedTo(ChronoUnit.DAYS);
 		switch (gantt.getResolution()) {
 		case Hour:
-			step.setStartDate(rangeStart.plusHours(1));
+			step.setStartDate(near.truncatedTo(ChronoUnit.HOURS).plusHours(1));
 			step.setEndDate(step.getStartDate().plusHours(4));
 			break;
 		case Week:
-			step.setStartDate(rangeStart.plusWeeks(1));
+			step.setStartDate(startOfDay.plusWeeks(1));
 			step.setEndDate(step.getStartDate().plusWeeks(4));
 			break;
 		default:
-			step.setStartDate(rangeStart.plusDays(1));
+			step.setStartDate(startOfDay.plusDays(1));
 			step.setEndDate(step.getStartDate().plusDays(7));
 			break;
 		}

@@ -56,6 +56,7 @@ import org.vaadin.tltv.gantt.model.GanttStep;
 import org.vaadin.tltv.gantt.model.Resolution;
 import org.vaadin.tltv.gantt.model.Step;
 import org.vaadin.tltv.gantt.model.SubStep;
+import org.vaadin.tltv.gantt.model.VisibleRange;
 import org.vaadin.tltv.gantt.util.GanttUtil;
 
 import com.vaadin.flow.component.Component;
@@ -72,10 +73,12 @@ import com.vaadin.flow.data.provider.hierarchy.TreeData;
 import com.vaadin.flow.data.provider.hierarchy.TreeDataProvider;
 import com.vaadin.flow.data.renderer.LitRenderer;
 import com.vaadin.flow.dom.ElementEffect;
+import com.vaadin.flow.function.SerializableConsumer;
 import com.vaadin.flow.internal.JacksonUtils;
 import com.vaadin.flow.shared.Registration;
 import com.vaadin.flow.signals.local.ListSignal;
 
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
 
 /**
@@ -468,6 +471,28 @@ public class Gantt extends Component implements HasSize {
 	 */
 	public boolean isStepCaptionOverflow() {
 		return !"false".equals(getElement().getAttribute(STEP_CAPTION_OVERFLOW_ATTRIBUTE));
+	}
+
+	/**
+	 * Fetch the part of the timeline currently visible in the content, e.g. to
+	 * place a new step where the user can see it. The range is read from the
+	 * browser, so the callback is called asynchronously. It receives
+	 * <code>null</code> if the timeline is not rendered yet.
+	 *
+	 * @param callback receives the visible range or <code>null</code>. Not null.
+	 */
+	public void fetchVisibleRange(SerializableConsumer<VisibleRange> callback) {
+		Objects.requireNonNull(callback, "callback must not be null");
+		getElement().executeJs("return this.getVisibleRange();")
+				.then(result -> callback.accept(toVisibleRange(result)));
+	}
+
+	static VisibleRange toVisibleRange(JsonNode result) {
+		if (result == null || !result.isObject()) {
+			return null;
+		}
+		return new VisibleRange(GanttUtil.parseLocalDateTime(result.get("start").asString()),
+				GanttUtil.parseLocalDateTime(result.get("end").asString()));
 	}
 	
 	/**

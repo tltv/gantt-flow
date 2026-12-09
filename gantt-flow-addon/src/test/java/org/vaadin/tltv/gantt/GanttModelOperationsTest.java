@@ -380,7 +380,6 @@ class GanttModelOperationsTest extends AttachedGanttTestBase {
         assertOrder("a", "c");
     }
 
-    @Disabled("Known bug: ClassCastException when firing the data change event for a removed sub step")
     @Test
     void removeAnyStepWithSubStepUid() {
         addThreeSteps();
@@ -394,7 +393,6 @@ class GanttModelOperationsTest extends AttachedGanttTestBase {
         assertOrder("a", "b", "c");
     }
 
-    @Disabled("Known bug: ClassCastException when firing the data change event for a removed sub step")
     @Test
     void removeAnyStepWithSubStep() {
         addThreeSteps();

@@ -62,7 +62,11 @@ Latest version and instructions are available in Vaadin Directory: https://vaadi
 ## Development instructions
 
 Building the component and demo in development mode:
-1. Run `mvn clean install`
+1. Run `mvn clean install` (add `-DskipITs` to skip the browser tests)
+
+Running the browser tests (Playwright, Chromium) in `gantt-flow-it`:
+1. Run `mvn verify -pl gantt-flow-it -am` in the project root. Chromium is downloaded on the first run.
+2. Screenshots of failed checks are saved in `gantt-flow-it/target/it-artifacts`.
 
 Starting the gantt-flow-demo server in development mode:
 1. `cd gantt-flow-demo`

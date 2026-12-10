@@ -1,0 +1,149 @@
+package org.vaadin.tltv.gantt.it;
+
+import java.time.LocalDate;
+import java.util.Locale;
+import java.util.TimeZone;
+import java.util.UUID;
+
+import org.vaadin.tltv.gantt.Gantt;
+import org.vaadin.tltv.gantt.model.Resolution;
+import org.vaadin.tltv.gantt.model.Step;
+
+import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.orderedlayout.FlexLayout;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.treegrid.TreeGrid;
+import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.BeforeEnterObserver;
+import com.vaadin.flow.router.QueryParameters;
+import com.vaadin.flow.router.Route;
+import com.vaadin.flow.shared.Registration;
+import com.vaadin.flow.theme.aura.Aura;
+import com.vaadin.flow.theme.lumo.Lumo;
+
+/**
+ * Gantt with a caption grid for the integration tests. Fixed data, configured
+ * with query parameters:
+ * <ul>
+ * <li>{@code grid=grid|tree} caption Grid (default) or TreeGrid. TreeGrid has
+ * two collapsed child steps under the first step.</li>
+ * <li>{@code size=auto|full} height by the content (default, grid shows all
+ * rows) or full window height (grid and gantt scroll).</li>
+ * <li>{@code steps=n} number of steps, default 20.</li>
+ * </ul>
+ * Buttons switch the theme between Aura and Lumo, and rebuild the caption grid.
+ */
+@Route("caption-grid")
+public class CaptionGridView extends VerticalLayout implements BeforeEnterObserver {
+
+	static final LocalDate START = LocalDate.of(2026, 1, 1);
+
+	private final Gantt gantt = new Gantt();
+	private final FlexLayout wrapper = new FlexLayout();
+	private Grid<Step> grid;
+	private boolean tree;
+	private boolean fullSize;
+	private boolean lumo;
+	private Registration themeStyleSheet;
+
+	public CaptionGridView() {
+		setPadding(false);
+		setSpacing(false);
+		applyTheme();
+
+		gantt.setId("gantt");
+		gantt.setResolution(Resolution.Day);
+		gantt.setLocale(Locale.US);
+		gantt.setTimeZone(TimeZone.getTimeZone("UTC"));
+		gantt.setStartDate(START);
+		gantt.setEndDate(START.plusDays(120));
+		gantt.setWidth("70%");
+
+		Button switchTheme = new Button("Switch theme", event -> {
+			lumo = !lumo;
+			applyTheme();
+		});
+		switchTheme.setId("switch-theme");
+		Button rebuildGrid = new Button("Rebuild caption grid", event -> {
+			wrapper.remove(grid);
+			gantt.removeCaptionGrid();
+			buildCaptionGrid();
+		});
+		rebuildGrid.setId("rebuild-grid");
+
+		wrapper.setWidthFull();
+		wrapper.setMinHeight("0");
+		add(new HorizontalLayout(switchTheme, rebuildGrid), wrapper);
+	}
+
+	@Override
+	public void beforeEnter(BeforeEnterEvent event) {
+		QueryParameters params = event.getLocation().getQueryParameters();
+		tree = "tree".equals(params.getSingleParameter("grid").orElse("grid"));
+		fullSize = "full".equals(params.getSingleParameter("size").orElse("auto"));
+		int steps = params.getSingleParameter("steps").map(Integer::parseInt).orElse(20);
+
+		for (int i = 0; i < steps; i++) {
+			gantt.addStep(createStep("Step " + (i + 1), START.plusDays(2 + i * 3), 5));
+		}
+		buildCaptionGrid();
+
+		if (fullSize) {
+			setSizeFull();
+			gantt.setHeight("100%");
+			setFlexGrow(1, wrapper);
+		} else {
+			setWidthFull();
+		}
+	}
+
+	private void buildCaptionGrid() {
+		if (tree) {
+			TreeGrid<Step> treeGrid = gantt.buildCaptionTreeGrid("Caption");
+			Step parent = gantt.getStepsList().get(0);
+			treeGrid.getTreeData().addItem(parent, createChildStep("Step 1.1", parent, 0));
+			treeGrid.getTreeData().addItem(parent, createChildStep("Step 1.2", parent, 2));
+			treeGrid.getDataProvider().refreshAll();
+			grid = treeGrid;
+		} else {
+			grid = gantt.buildCaptionGrid("Caption");
+		}
+		grid.setId("caption-grid");
+		grid.setWidth("30%");
+		if (fullSize) {
+			grid.setHeight("100%");
+		} else {
+			grid.setAllRowsVisible(true);
+		}
+		wrapper.addComponentAsFirst(grid);
+		if (wrapper.getComponentCount() == 1) {
+			wrapper.add(gantt);
+		}
+	}
+
+	private Step createChildStep(String caption, Step parent, int offsetDays) {
+		Step child = createStep(caption, parent.getStartDate().toLocalDate().plusDays(offsetDays), 2);
+		// Needed when adding to TreeData directly
+		child.setUid(UUID.randomUUID().toString());
+		return child;
+	}
+
+	private static Step createStep(String caption, LocalDate start, int days) {
+		Step step = new Step();
+		step.setCaption(caption);
+		step.setStartDate(start.atStartOfDay());
+		step.setEndDate(start.plusDays(days).atStartOfDay());
+		return step;
+	}
+
+	private void applyTheme() {
+		if (themeStyleSheet != null) {
+			themeStyleSheet.remove();
+		}
+		themeStyleSheet = UI.getCurrent().getPage().addStyleSheet(lumo ? Lumo.STYLESHEET : Aura.STYLESHEET);
+		getElement().setAttribute("data-theme", lumo ? "lumo" : "aura");
+	}
+}

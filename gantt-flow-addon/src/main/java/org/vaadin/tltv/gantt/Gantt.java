@@ -97,6 +97,7 @@ import tools.jackson.databind.node.ArrayNode;
 @NpmPackage(value = "tltv-gantt-element", version = "1.1.2")
 @NpmPackage(value = "tltv-timeline-element", version = "1.1.3")
 @JsModule("tltv-gantt-element")
+@JsModule("./gantt-caption-grid.js")
 @CssImport("./gantt-grid.css")
 @CssImport("./gantt-step-caption.css")
 public class Gantt extends Component implements HasSize {
@@ -1485,7 +1486,7 @@ public class Gantt extends Component implements HasSize {
 				captionTreeGridExpandListener = null;
 				captionTreeGridCollapseListener = null;
 			}
-			getElement().executeJs("this.registerScrollElement(null)");
+			getElement().executeJs("window.Vaadin.Flow.tltvGanttCaptionGrid.unregister(this)");
 			getElement().executeJs("this.alwaysShowHorizontalScrollbar = false;");
 			captionGrid = null;
 		}
@@ -1511,42 +1512,19 @@ public class Gantt extends Component implements HasSize {
 		return captionGrid instanceof TreeGrid ? (TreeGrid<Step>) captionGrid : null;
 	}
 
+	/**
+	 * Registers the caption grid's table as the gantt's scroll element and keeps
+	 * the grid in line with the gantt. See gantt-caption-grid.js.
+	 */
 	private void registerCaptionGridScrollElement(Grid<Step> grid) {
-		getElement().executeJs(
-				"""
-				$0.$.scroller.style.overflow = 'hidden';
-				$0.$.table.style.overflowY = 'scroll';
-				// Keep table wider than scroller to hide its scrollbar (scroller is a row flexbox in base styles)
-				$0.$.table.style.flexShrink = '0';
-				$0.$.table.style.paddingBottom = '1px';
-				this.registerScrollElement($0.$.table);
-				""", grid);
+		getElement().executeJs("window.Vaadin.Flow.tltvGanttCaptionGrid.register(this, $0)", grid);
 	}
 
 	private void refreshForHorizontalScrollbar() {
 		if(captionGrid == null) {
 			return;
 		}
-		getElement().executeJs(
-				"""
-				let self = this;
-				this.updateComplete.then(() => this.getTimeline()).then(timeline => {
-						$0.style.setProperty('--gantt-caption-grid-header-height', timeline.clientHeight+'px');
-						$0.$.table.style.width='calc(100% + '+self.scrollbarWidth+'px'; 
-						const left = $0.$.table.scrollLeft > 0; 
-						const right = $0.$.table.scrollLeft < $0.$.table.scrollWidth - $0.$.table.clientWidth; 
-						const gridOverflowX = left || right; 
-						self.alwaysShowHorizontalScrollbar = gridOverflowX;
-						if(self.isContentOverflowingHorizontally() && !gridOverflowX) { 
-							$0.$.scroller.style.height = 'calc(100% - ' + self.scrollbarWidth + 'px)';
-							$0.$.scroller.style.minHeight = $0.$.scroller.style.height;
-						} else { 
-							$0.$.scroller.style.removeProperty('height');
-							$0.$.scroller.style.removeProperty('min-height'); 
-						}
-					})
-				""",
-				captionGrid);
+		getElement().executeJs("window.Vaadin.Flow.tltvGanttCaptionGrid.refresh(this)");
 	}
 	
 	private void fireDataChangeEvent(DataEvent eventType, Stream<Step> steps) {

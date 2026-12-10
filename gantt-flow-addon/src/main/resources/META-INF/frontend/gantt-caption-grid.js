@@ -1,0 +1,84 @@
+/*
+ * Keeps the caption grid next to a gantt-element in line with it: header
+ * height, vertical scroll position and range, and the horizontal scroll bars.
+ * Works with classic and overlay scroll bars.
+ */
+
+// Width of an overlay scroll bar when expanded, same as gantt-element uses.
+const OVERLAY_SCROLLBAR_GUTTER = 16;
+
+const registrations = new WeakMap();
+
+function layout(gantt, grid) {
+  const timeline = gantt.shadowRoot?.querySelector('timeline-element');
+  if (!timeline) {
+    return;
+  }
+  grid.style.setProperty('--gantt-caption-grid-header-height', timeline.clientHeight + 'px');
+  const table = grid.$.table;
+  const scroller = grid.$.scroller;
+  const overlay = !(gantt.scrollbarWidth > 0);
+  // Push table's vertical scroll bar outside of the scroller's visible area.
+  // Overlay scroll bars don't take space, so the table gets padding for it instead.
+  const hiddenWidth = overlay ? OVERLAY_SCROLLBAR_GUTTER : gantt.scrollbarWidth;
+  table.style.width = `calc(100% + ${hiddenWidth}px)`;
+  table.style.paddingRight = overlay ? `${hiddenWidth}px` : '';
+
+  const gridOverflowX = table.scrollWidth > table.clientWidth;
+  gantt.alwaysShowHorizontalScrollbar = gridOverflowX;
+  // Height taken by gantt's horizontal scroll bar, or kept free for an overlay one.
+  const horizontalScrollbarHeight = gantt.horizontalScrollbarHeight || 0;
+  // With overlay scroll bars gantt content scrolls the gutter's height further, so the grid does too.
+  table.style.paddingBottom = `${(overlay ? horizontalScrollbarHeight : 0) + 1}px`;
+  if (!overlay && horizontalScrollbarHeight > 0 && !gridOverflowX) {
+    // Classic scroll bar under the gantt only: end the grid above it.
+    scroller.style.height = `calc(100% - ${horizontalScrollbarHeight}px)`;
+    scroller.style.minHeight = scroller.style.height;
+  } else {
+    scroller.style.removeProperty('height');
+    scroller.style.removeProperty('min-height');
+  }
+}
+
+/**
+ * Registers the grid's table as the gantt's scroll element. Layout is updated
+ * when gantt's layout changes and when the grid is resized.
+ */
+function register(gantt, grid) {
+  unregister(gantt);
+  grid.$.scroller.style.overflow = 'hidden';
+  const table = grid.$.table;
+  table.style.overflowY = 'scroll';
+  // Keep table wider than scroller to hide its scroll bar (scroller is a row flexbox in base styles).
+  table.style.flexShrink = '0';
+  table.style.boxSizing = 'border-box';
+  gantt.registerScrollElement(table);
+
+  const update = () => layout(gantt, grid);
+  const resizeObserver = new ResizeObserver(update);
+  resizeObserver.observe(grid);
+  gantt.addEventListener('gantt-element-layout-change', update);
+  registrations.set(gantt, { update, resizeObserver });
+}
+
+/** Removes the registration done with register(). */
+function unregister(gantt) {
+  const registration = registrations.get(gantt);
+  if (registration) {
+    registration.resizeObserver.disconnect();
+    gantt.removeEventListener('gantt-element-layout-change', registration.update);
+    registrations.delete(gantt);
+  }
+  gantt.registerScrollElement(null);
+}
+
+/** Updates the layout after gantt has rendered. */
+async function refresh(gantt) {
+  await gantt.updateComplete;
+  await gantt.getTimeline();
+  registrations.get(gantt)?.update();
+}
+
+window.Vaadin = window.Vaadin || {};
+window.Vaadin.Flow = window.Vaadin.Flow || {};
+window.Vaadin.Flow.tltvGanttCaptionGrid = { register, unregister, refresh };

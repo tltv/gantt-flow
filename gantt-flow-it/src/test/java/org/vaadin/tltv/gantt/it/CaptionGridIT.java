@@ -50,15 +50,18 @@ class CaptionGridIT {
 		}
 	}
 
+	/**
+	 * Headless Chromium hides scroll bars by default (--hide-scrollbars). Hidden
+	 * scroll bars don't take space, so for the layout they are the same as overlay
+	 * scroll bars on every OS (Chromium's OverlayScrollbar feature has no effect on
+	 * Linux). Classic scroll bars need the option left out.
+	 */
 	private static Browser launch(boolean overlay) {
-		List<String> args = new ArrayList<>();
-		if (overlay) {
-			args.add("--enable-features=OverlayScrollbar");
+		var options = new BrowserType.LaunchOptions();
+		if (!overlay) {
+			options.setIgnoreDefaultArgs(List.of("--hide-scrollbars"));
 		}
-		// Headless Chromium hides scroll bars by default
-		return playwright.chromium().launch(new BrowserType.LaunchOptions()
-				.setIgnoreDefaultArgs(List.of("--hide-scrollbars"))
-				.setArgs(args));
+		return playwright.chromium().launch(options);
 	}
 
 	static Stream<Arguments> setups() {

@@ -60,6 +60,45 @@ jobs:
           echo "Compiling demo to verify integration with addon"
           mvn clean compile -DskipTests
 
+  # Browser tests with Playwright (Chromium), see gantt-flow-it. Runs in parallel with validate-pr-branch.
+  integration-tests:
+    if: ${{ github.event.pull_request.base.ref == 'main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: maven
+
+      - name: Cache Playwright browsers and Vaadin's Node.js
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.vaadin
+          key: it-${{ runner.os }}-${{ hashFiles('gantt-flow-it/pom.xml') }}
+
+      # Builds the add-on and runs the integration tests. Chromium and its
+      # system dependencies are installed by Maven before the tests.
+      - name: Run integration tests
+        run: mvn -B verify -pl gantt-flow-it -am -Dplaywright.install.args="install --with-deps chromium"
+
+      - name: Upload integration test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-test-results
+          path: |
+            gantt-flow-it/target/it-artifacts
+            gantt-flow-it/target/failsafe-reports
+          if-no-files-found: ignore
+
   full-verification-on-main:
     runs-on: ubuntu-latest
     timeout-minutes: 30

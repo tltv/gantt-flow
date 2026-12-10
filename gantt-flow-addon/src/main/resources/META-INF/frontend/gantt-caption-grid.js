@@ -9,7 +9,7 @@ const OVERLAY_SCROLLBAR_GUTTER = 16;
 
 const registrations = new WeakMap();
 
-function layout(gantt, grid) {
+function layout(gantt, grid, registration) {
   const timeline = gantt.shadowRoot?.querySelector('timeline-element');
   if (!timeline) {
     return;
@@ -38,6 +38,15 @@ function layout(gantt, grid) {
     scroller.style.removeProperty('height');
     scroller.style.removeProperty('min-height');
   }
+
+  // gantt-element syncs scroll positions only on scroll events. A new grid
+  // starts from the top, so scroll it to gantt's position once it has rows.
+  const container = gantt.shadowRoot.querySelector('#container');
+  if (registration.syncScrollPosition && container
+      && table.scrollHeight - table.clientHeight >= container.scrollTop - 1) {
+    table.scrollTop = container.scrollTop;
+    registration.syncScrollPosition = false;
+  }
 }
 
 /**
@@ -54,11 +63,12 @@ function register(gantt, grid) {
   table.style.boxSizing = 'border-box';
   gantt.registerScrollElement(table);
 
-  const update = () => layout(gantt, grid);
-  const resizeObserver = new ResizeObserver(update);
-  resizeObserver.observe(grid);
-  gantt.addEventListener('gantt-element-layout-change', update);
-  registrations.set(gantt, { update, resizeObserver });
+  const registration = { syncScrollPosition: true };
+  registration.update = () => layout(gantt, grid, registration);
+  registration.resizeObserver = new ResizeObserver(registration.update);
+  registration.resizeObserver.observe(grid);
+  gantt.addEventListener('gantt-element-layout-change', registration.update);
+  registrations.set(gantt, registration);
 }
 
 /** Removes the registration done with register(). */

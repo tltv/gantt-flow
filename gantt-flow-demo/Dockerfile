@@ -9,6 +9,8 @@ COPY gantt-flow-addon/src ./gantt-flow-addon/src
 COPY gantt-flow-demo/pom.xml ./gantt-flow-demo/pom.xml
 COPY gantt-flow-demo/.npmrc ./gantt-flow-demo/.npmrc
 COPY gantt-flow-demo/src ./gantt-flow-demo/src
+# Only the pom: the root pom lists the module, it isn't built.
+COPY gantt-flow-it/pom.xml ./gantt-flow-it/pom.xml
 
 RUN mvn -B -pl gantt-flow-demo -am install -DskipTests
 # Resolve the Jetty Maven plugin and its dependencies during the image build.

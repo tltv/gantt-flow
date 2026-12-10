@@ -11,6 +11,7 @@
 	<modules>
 		<module>gantt-flow-addon</module>
 		<module>gantt-flow-demo</module>
+		<module>gantt-flow-it</module>
 	</modules>
 
 </project>

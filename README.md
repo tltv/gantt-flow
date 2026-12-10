@@ -1,11 +1,12 @@
 # Gantt Flow addon
 
-Project root of the Gantt component addon, Flow integration for Vaadin 25 platform.
+Gantt chart component for Vaadin Flow (Vaadin 25). Steps and sub-steps are shown on a timeline with hour, day, week, month or year resolution. Users can move and resize steps with mouse or touch, and the Java API adds, moves, updates and removes them. An optional caption `Grid` or `TreeGrid` can be kept in sync with the steps.
 
-Multi-module Maven project with two modules: gantt-flow-addon and gantt-flow-demo. 
+Multi-module Maven project:
 
-- `gantt-flow-addon` contains add-on sources build into JAR deliverable.
-- `gantt-flow-demo` contains demo application build into WAR package.
+- `gantt-flow-addon`: the add-on sources, built into the JAR deliverable.
+- `gantt-flow-demo`: demo application, built into a WAR package.
+- `gantt-flow-it`: browser integration tests (Playwright) with a small test application.
 
 # Demo
 
@@ -15,6 +16,11 @@ https://gantt-flow.onrender.com/
 
 ```java
 Gantt gantt = new Gantt();
+gantt.setWidth("100%");
+gantt.setResolution(Resolution.Day);
+gantt.setStartDate(LocalDate.now());
+gantt.setEndDate(LocalDate.now().plusMonths(2));
+
 Step step = new Step();
 step.setCaption("First Step");
 step.setBackgroundColor("#9cfb84");
@@ -22,25 +28,244 @@ step.setStartDate(LocalDate.now().atTime(12, 0));
 step.setEndDate(step.getStartDate().plusWeeks(1));
 gantt.addStep(step);
 
+SubStep subStep = new SubStep(step);
+subStep.setCaption("Part 1");
+subStep.setStartDate(step.getStartDate());
+subStep.setEndDate(step.getStartDate().plusDays(3));
+gantt.addSubStep(subStep);
 ```
 
-## Resolutions
+# API
 
-The timeline supports `Hour`, `Day`, `Week`, `Month` and `Year` resolutions (`org.vaadin.tltv.gantt.model.Resolution`). Use `setStartDateTime`/`setEndDateTime` with `Hour` resolution and `setStartDate`/`setEndDate` with the others.
+The main classes are in `org.vaadin.tltv.gantt`:
+
+| Class | Description |
+| --- | --- |
+| `Gantt` | The component. Timeline settings, step operations, events and the caption grid. |
+| `model.Step` | A step on its own row. |
+| `model.SubStep` | A step inside a `Step` row. Created with its owner: `new SubStep(owner)`. |
+| `model.GanttStep` | Common base class of `Step` and `SubStep`. |
+| `model.Resolution` | Timeline resolution: `Hour`, `Day`, `Week`, `Month`, `Year`. |
+| `model.VisibleRange` | Start and end of the timeline part currently visible. |
+| `element.StepElement` | Server-side element of a rendered step. Tooltips, context menus and custom content. |
+| `event.*` | Click, move, resize and data change events. |
+
+## Timeline
+
+| Method | Description | Default |
+| --- | --- | --- |
+| `setResolution(Resolution)` | Timeline resolution. | `Day` |
+| `setStartDate(LocalDate)` / `setEndDate(LocalDate)` | Inclusive date range. Use with `Day`, `Week`, `Month` and `Year`. | today, today + 1 month |
+| `setStartDateTime(LocalDateTime)` / `setEndDateTime(LocalDateTime)` | Inclusive date and time range. Use with `Hour`. | |
+| `setLocale(Locale)` | Language of month and weekday names, and the first day of the week. | UI locale |
+| `setTimeZone(TimeZone)` | Time zone of the timeline. | `Europe/London` |
+| `setTwelveHourClock(boolean)` | 12-hour time format in the timeline. | `false` |
+| `setYearRowVisible(boolean)` / `setMonthRowVisible(boolean)` | Show the year and month header rows. | `true` |
+| `setCurrentTimeVisible(boolean)` | Highlight the current date and draw a line at the current time. | `false` |
+| `setWidth(String)` / `setHeight(String)` | Component size. With a fixed height the content scrolls vertically. | `100%` / `auto` |
+| `fetchVisibleRange(SerializableConsumer<VisibleRange>)` | Reads the visible part of the timeline from the browser, asynchronously. Gives `null` if the timeline isn't rendered yet. | |
 
 ```java
 gantt.setResolution(Resolution.Month);
 gantt.setStartDate(LocalDate.of(2026, 1, 1));
 gantt.setEndDate(LocalDate.of(2027, 12, 31));
+
+gantt.setResolution(Resolution.Hour);
+gantt.setStartDateTime(LocalDateTime.of(2026, 12, 10, 8, 0));
+gantt.setEndDateTime(LocalDateTime.of(2026, 12, 12, 18, 0));
+```
+
+## User interaction
+
+| Method | Description | Default |
+| --- | --- | --- |
+| `setMovableSteps(boolean)` | Users can move steps. | `true` |
+| `setResizableSteps(boolean)` | Users can resize steps. | `true` |
+| `setMovableStepsBetweenRows(boolean)` | Users can move steps to another row. Has no effect when steps aren't movable. | `true` |
+| `setStepCaptionOverflow(boolean)` | A caption that doesn't fit in its step may run past the step's end, up to `--gantt-step-caption-overflow-width`. Steps with sub-steps are not affected. | `true` |
+| `setExtendOwnerStepOnly(boolean)` | When a sub-step moves, only extend its owner step's dates and never shrink them. When `false`, the owner's dates fit its sub-steps. | `false` |
+
+## Steps
+
+Every step has a UID. It's generated when the step is added, if not set before. Methods that take a UID or a `GanttStep` work with both steps and sub-steps.
+
+`GanttStep` properties: `caption`, `backgroundColor` (e.g. `#a8d9ff` or `red`), `startDate` and `endDate` (inclusive `LocalDateTime`), `uid` and `identifier` (an optional application-specific `Long`).
+
+| Method | Description |
+| --- | --- |
+| `addStep(Step)`, `addSteps(...)` | Append steps. `addSteps` takes a `Collection`, varargs or a `Stream`. |
+| `addStep(int, Step)` | Insert a step at the index. An existing step is moved there. |
+| `addSubStep(SubStep)` | Append a sub-step to its owner step. |
+| `moveStep(int, Step)`, `moveSubStep(int, SubStep)`, `moveStep(int, GanttStep)` | Move a step to the index, or a sub-step to the step at the index. |
+| `removeStep(Step)`, `removeSteps(...)`, `removeAnyStep(String uid)`, `removeAnyStep(GanttStep)` | Remove steps or sub-steps. |
+| `refresh(String uid)` | Update the rendered step after changing its model. |
+| `updateOwnerDatesBySubStep(SubStep)` | Update and refresh the owner step after its sub-step changed. |
+| `updateSubStepsByMovedOwner(String uid, LocalDateTime previousStart)` | Shift sub-steps by the amount their owner moved. |
+| `getSteps()`, `getStepsList()`, `getSubSteps()`, `getFlatSteps()` | Steps, sub-steps, or both in row order. |
+| `getStep(uid)`, `getSubStep(uid)`, `getAnyStep(uid)` | Find a step by UID. |
+| `contains(...)`, `indexOf(...)` | Check if a step exists and get its row index. |
+| `getStepElement(uid)`, `getStepElements()`, `getSubStepElements(uid)`, `getFlatStepElements()` | Rendered `StepElement`s. |
+
+Change a step's properties and refresh it:
+
+```java
+step.setCaption("Renamed");
+step.setEndDate(step.getEndDate().plusDays(2));
+gantt.refresh(step.getUid());
+```
+
+## Step elements
+
+`StepElement` is the rendered step. Use it to add tooltips, context menus and custom content:
+
+```java
+StepElement element = gantt.getStepElement(step.getUid());
+
+element.addTooltip(step.getCaption());
+
+element.addContextMenu((contextMenu, uid) -> {
+    contextMenu.removeAll();
+    contextMenu.addItem("Remove", e -> gantt.removeAnyStep(uid));
+});
+
+ProgressBar progress = new ProgressBar(0, 100, 30);
+element.add(progress); // placed in the step's "step-content" slot
+```
+
+## Events
+
+| Listener | Event | Fired when |
+| --- | --- | --- |
+| `addGanttClickListener` | `GanttClickEvent` | The background is clicked. `getIndex()` row index, `getDate()` clicked date and time, `getButton()` mouse button. |
+| `addStepClickListener` | `StepClickEvent` | A step is clicked. `getAnyStep()`, `getIndex()`. |
+| `addStepMoveListener` | `StepMoveEvent` | A user moved a step. `getAnyStep()`, `getStart()`, `getEnd()`, `getNewUid()` (step of the target row). |
+| `addStepResizeListener` | `StepResizeEvent` | A user resized a step. `getAnyStep()`, `getStart()`, `getEnd()`. |
+| `addDataChangeListener` | `GanttDataChangeEvent` | Steps were added, removed or moved. `getDataEvent()` is `STEP_ADD`, `STEP_REMOVE` or `STEP_MOVE`, `getSteps()` the changed steps. |
+
+A move is applied to the model before move listeners are called. A resize isn't, so update the model in the resize listener:
+
+```java
+gantt.addStepResizeListener(event -> {
+    GanttStep resized = event.getAnyStep();
+    resized.setStartDate(event.getStart());
+    resized.setEndDate(event.getEnd());
+    if (resized.isSubstep()) {
+        gantt.updateOwnerDatesBySubStep((SubStep) resized);
+    } else {
+        gantt.refresh(resized.getUid());
+    }
+});
+```
+
+## Caption grid
+
+`buildCaptionGrid(String header)` creates a `Grid<Step>` with one caption column, kept in sync with the steps and scrolled together with the Gantt. `buildCaptionTreeGrid(String header)` creates a `TreeGrid<Step>`: expanding a row adds its children as steps and collapsing removes them. The grid isn't attached to any layout, so place it next to the Gantt:
+
+```java
+Grid<Step> grid = gantt.buildCaptionGrid("Steps");
+grid.setWidth("30%");
+grid.setAllRowsVisible(true);
+
+Div wrapper = new Div(grid, gantt);
+wrapper.getStyle().set("display", "flex");
+```
+
+| Method | Description |
+| --- | --- |
+| `getCaptionGrid()` / `getCaptionTreeGrid()` | The current caption grid, or `null`. |
+| `removeCaptionGrid()` | Stop syncing the caption grid. Doesn't detach it. |
+| `expand(Step)`, `expand(Collection<Step>)`, with optional `expandWholeSubTree` | Add the children of the given steps from the tree grid's data. |
+
+Add child steps to a tree grid through its `TreeData`; set their UIDs first:
+
+```java
+TreeGrid<Step> treeGrid = gantt.buildCaptionTreeGrid("Steps");
+child.setUid(UUID.randomUUID().toString());
+treeGrid.getTreeData().addItem(parentStep, child);
+```
+
+# Styling
+
+The component renders `<gantt-element>` with `<gantt-step-element>` children, and the timeline header is a `<timeline-element>` inside it. Style them with CSS custom properties in your theme or global stylesheet. The caption grid works with both the Lumo and Aura themes.
+
+```css
+gantt-element {
+    --grid-line-color: var(--vaadin-border-color-secondary);
+    --timeline-col-weekend: #e0e0e0;
+    --gantt-step-caption-overflow-width: 12em;
+}
+```
+
+## Gantt
+
+| Property | Description | Default |
+| --- | --- | --- |
+| `--grid-line-color` | Background grid lines. | `#eee` |
+| `--gantt-current-time-color` | Current time line, see `setCurrentTimeVisible`. | `#e53935` |
+| `--gantt-step-caption-overflow-width` | How far a caption may run past its step's end, see `setStepCaptionOverflow`. | `8em` |
+| `--gantt-element-width` / `--gantt-element-height` | Size. Set by `setWidth`/`setHeight`. | `100%` / `auto` |
+
+## Timeline
+
+| Property | Description | Default |
+| --- | --- | --- |
+| `--timeline-row-background` | Background of the header rows (year, month, day). | `#d0d0d0` |
+| `--timeline-row-even-background` | Background of every even month and day block in the header. | `#ddd` |
+| `--timeline-row-height` | Height of a header row. | `15px` |
+| `--timeline-row-font-size` | Font size of a header row. | `10px` |
+| `--timeline-col-background-color` | Background of resolution blocks. | `#ddd` |
+| `--timeline-col-even-background-color` | Background of even resolution blocks. | `#ccc` |
+| `--timeline-col-weekend` | Background of weekend blocks. | `#ccc` |
+| `--timeline-col-font-size` | Font size of resolution blocks. | `10px` |
+| `--timeline-col-current` | Background of the current date highlight. | `#ffe082` |
+| `--timeline-col-current-color` | Text color of the current date highlight. | `inherit` |
+| `--timeline-border-color` | Borders between header and resolution blocks. | `#a9a9a9` |
+| `--timeline-col-min-width` | Minimum width of a day or hour block. | width of "MM" |
+| `--timeline-col-week-min-width` | Minimum width of a week block. | 4px per day |
+| `--timeline-col-month-min-width` | Minimum width of a 30-day month block. | 4px per day |
+| `--timeline-col-year-min-width` | Minimum width of a 365-day year block. | 1px per day |
+
+## Steps
+
+A step's color comes from `Step#setBackgroundColor`, which also accepts CSS variables, e.g. `var(--my-step-color)`. Steps can be styled further with these selectors:
+
+| Selector | Matches |
+| --- | --- |
+| `gantt-step-element` | Any step or sub-step. |
+| `gantt-element > gantt-step-element` | Steps, not sub-steps. |
+| `gantt-step-element gantt-step-element` | Sub-steps. |
+| `gantt-step-element.has-sub-steps` | Steps that have sub-steps. |
+| `gantt-step-element[moving]`, `gantt-step-element[resizing]` | Step being moved or resized. |
+| `gantt-step-element::part(step-label)` | The caption. |
+
+Steps are 30px tall. To add space between rows, give steps a vertical margin:
+
+```css
+gantt-element > gantt-step-element {
+    margin-top: 5px;
+    margin-bottom: 5px;
+}
+
+gantt-step-element::part(step-label) {
+    font-weight: 600;
+}
+```
+
+## Caption grid
+
+The caption grid has the `gantt-caption-grid` class name. Its header height follows the timeline. Its row height is set with `--gantt-caption-grid-row-height` (default `30px`) and should match the Gantt row height, i.e. step height plus vertical margins:
+
+```java
+grid.getStyle().set("--gantt-caption-grid-row-height", "40px"); // 30px step + 2 * 5px margin
 ```
 
 # Dependencies
 
-Main component class `org.vaadin.tltv.gantt.Gantt` is a Java wrapper for `tltv-gantt-element` web component. This requires two dependecies:
+Main component class `org.vaadin.tltv.gantt.Gantt` is a Java wrapper for the `tltv-gantt-element` web component. This requires two dependencies:
 - `tltv-gantt-element` (https://github.com/tltv/gantt-element)
 - `tltv-timeline-element` (https://github.com/tltv/timeline-element).
 
-Timeline element and gantt element depends on following libraries:
+Timeline element and gantt element depend on the following libraries:
 - Lit (https://lit.dev/)
 
 # Install

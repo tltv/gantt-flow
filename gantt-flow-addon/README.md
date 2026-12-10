@@ -1,7 +1,7 @@
 # Gantt Flow addon
 
-Vaadin 24 Flow component.
+Vaadin 25 Flow component.
 
-Component integrates `<tltv-gantt-element>` LitElement web component.
+Component integrates the `<gantt-element>` Lit web component from the `tltv-gantt-element` package.
 
-
+See the [project README](../README.md) for the API and styling documentation.

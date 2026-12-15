@@ -1,5 +1,6 @@
 package org.vaadin.tltv.gantt;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -619,11 +620,23 @@ public class GanttDemoView extends VerticalLayout {
 		movableStepsBetweenRows.setChecked(gantt.isMovableStepsBetweenRows());
 
 		MenuItem snapToResolution = menuEdit.getSubMenu().addItem("Snap steps to resolution");
+		MenuItem snapOffset = menuEdit.getSubMenu().addItem("Snap offset");
+		MenuItem snapToDays = menuEdit.getSubMenu().addItem("Snap to days in Month and Year resolution");
 		snapToResolution.addClickListener(event -> {
 			gantt.setSnapToResolution(event.getSource().isChecked());
+			snapOffset.setEnabled(event.getSource().isChecked());
+			snapToDays.setEnabled(event.getSource().isChecked());
 		});
 		snapToResolution.setCheckable(true);
 		snapToResolution.setChecked(gantt.isSnapToResolution());
+		snapOffset.setEnabled(gantt.isSnapToResolution());
+		buildSnapOffsetMenu(snapOffset);
+		snapToDays.addClickListener(event -> {
+			gantt.setSnapFunction(event.getSource().isChecked() ? SNAP_TO_DAYS : null);
+		});
+		snapToDays.setCheckable(true);
+		snapToDays.setChecked(gantt.getSnapFunction() != null);
+		snapToDays.setEnabled(gantt.isSnapToResolution());
 
 		MenuItem fitOwnerStepToSubSteps = menuEdit.getSubMenu().addItem("Fit step to its sub-steps");
 		fitOwnerStepToSubSteps.addClickListener(event -> {
@@ -642,6 +655,51 @@ public class GanttDemoView extends VerticalLayout {
 
 		return menu;
 	}
+
+	/**
+	 * Example offsets for the snapping points, each useful in a different
+	 * resolution.
+	 */
+	private void buildSnapOffsetMenu(MenuItem snapOffset) {
+		List<MenuItem> offsetItems = new ArrayList<>();
+		for (SnapOffsetOption option : List.of(
+				new SnapOffsetOption("None", Duration.ZERO),
+				new SnapOffsetOption("+30 minutes (Hour)", Duration.ofMinutes(30)),
+				new SnapOffsetOption("+8 hours (Day)", Duration.ofHours(8)),
+				new SnapOffsetOption("+1 day (Week)", Duration.ofDays(1)),
+				new SnapOffsetOption("-1 day (Month)", Duration.ofDays(-1)))) {
+			MenuItem item = snapOffset.getSubMenu().addItem(option.text());
+			item.setCheckable(true);
+			item.setChecked(option.offset().equals(gantt.getSnapOffset()));
+			item.addClickListener(event -> {
+				gantt.setSnapOffset(option.offset());
+				offsetItems.forEach(other -> other.setChecked(other == item));
+			});
+			offsetItems.add(item);
+		}
+	}
+
+	private record SnapOffsetOption(String text, Duration offset) {
+	}
+
+	/**
+	 * Custom snapping function body for {@link Gantt#setSnapFunction(String)}:
+	 * snaps to the nearest midnight in the gantt's time zone in the Month (4)
+	 * and Year (5) resolutions, and uses the default snapping in other
+	 * resolutions.
+	 */
+	private static final String SNAP_TO_DAYS = """
+			if (context.resolution !== 4 && context.resolution !== 5) {
+			  return context.snap(date);
+			}
+			const parts = new Intl.DateTimeFormat('en-US', { timeZone: context.zone, hourCycle: 'h23',
+			    hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(date);
+			const part = type => Number(parts.find(p => p.type === type).value);
+			const sinceMidnight = ((part('hour') * 60 + part('minute')) * 60 + part('second')) * 1000
+			    + date.getMilliseconds();
+			const midnight = date.getTime() - sinceMidnight;
+			return new Date(sinceMidnight < 12 * 3600 * 1000 ? midnight : midnight + 24 * 3600 * 1000);
+			""";
 
 	private void buildThemeMenu(MenuBar menu) {
 		MenuItem menuTheme = menu.addItem("Theme");

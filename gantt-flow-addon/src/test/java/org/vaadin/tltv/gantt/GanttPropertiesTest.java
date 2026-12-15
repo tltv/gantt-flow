@@ -2,9 +2,11 @@ package org.vaadin.tltv.gantt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Locale;
@@ -43,7 +45,34 @@ class GanttPropertiesTest {
         assertTrue(gantt.isResizableSteps());
         assertTrue(gantt.isMovableStepsBetweenRows());
         assertFalse(gantt.isSnapToResolution());
+        assertEquals(Duration.ZERO, gantt.getSnapOffset());
+        assertNull(gantt.getSnapFunction());
         assertTrue(gantt.isStepCaptionOverflow());
+    }
+
+    @Test
+    void snapOffset() {
+        gantt.setSnapOffset(Duration.ofHours(8));
+        assertEquals("PT8H", gantt.getElement().getProperty("snapOffset"));
+        assertEquals(Duration.ofHours(8), gantt.getSnapOffset());
+
+        // sign before "P", as the web component expects
+        gantt.setSnapOffset(Duration.ofDays(-1).plusMinutes(-30));
+        assertEquals("-PT24H30M", gantt.getElement().getProperty("snapOffset"));
+        assertEquals(Duration.ofDays(-1).plusMinutes(-30), gantt.getSnapOffset());
+
+        gantt.setSnapOffset(null);
+        assertFalse(gantt.getElement().hasProperty("snapOffset"));
+        assertEquals(Duration.ZERO, gantt.getSnapOffset());
+    }
+
+    @Test
+    void snapFunction() {
+        gantt.setSnapFunction("return context.snap(date);");
+        assertEquals("return context.snap(date);", gantt.getSnapFunction());
+
+        gantt.setSnapFunction(" ");
+        assertNull(gantt.getSnapFunction());
     }
 
     @Test

@@ -82,6 +82,7 @@ gantt.setEndDateTime(LocalDateTime.of(2026, 12, 12, 18, 0));
 | `setMovableSteps(boolean)` | Users can move steps. | `true` |
 | `setResizableSteps(boolean)` | Users can resize steps. | `true` |
 | `setMovableStepsBetweenRows(boolean)` | Users can move steps to another row. Has no effect when steps aren't movable. | `true` |
+| `setSnapToResolution(boolean)` | Moved and resized steps snap to the start of the nearest hour, day, week or month, depending on the resolution. | `false` |
 | `setStepCaptionOverflow(boolean)` | A caption that doesn't fit in its step may run past the step's end, up to `--gantt-step-caption-overflow-width`. Steps with sub-steps are not affected. | `true` |
 | `setExtendOwnerStepOnly(boolean)` | When a sub-step moves, only extend its owner step's dates and never shrink them. When `false`, the owner's dates fit its sub-steps. | `false` |
 

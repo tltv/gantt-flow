@@ -618,6 +618,13 @@ public class GanttDemoView extends VerticalLayout {
 		movableStepsBetweenRows.setCheckable(true);
 		movableStepsBetweenRows.setChecked(gantt.isMovableStepsBetweenRows());
 
+		MenuItem snapToResolution = menuEdit.getSubMenu().addItem("Snap steps to resolution");
+		snapToResolution.addClickListener(event -> {
+			gantt.setSnapToResolution(event.getSource().isChecked());
+		});
+		snapToResolution.setCheckable(true);
+		snapToResolution.setChecked(gantt.isSnapToResolution());
+
 		MenuItem fitOwnerStepToSubSteps = menuEdit.getSubMenu().addItem("Fit step to its sub-steps");
 		fitOwnerStepToSubSteps.addClickListener(event -> {
 			gantt.setExtendOwnerStepOnly(!event.getSource().isChecked());

@@ -94,8 +94,8 @@ import tools.jackson.databind.node.ArrayNode;
  * components.
  */
 @Tag("gantt-element")
-@NpmPackage(value = "tltv-gantt-element", version = "1.1.2")
-@NpmPackage(value = "tltv-timeline-element", version = "1.1.4")
+@NpmPackage(value = "tltv-gantt-element", version = "1.1.3")
+@NpmPackage(value = "tltv-timeline-element", version = "1.1.5")
 @JsModule("tltv-gantt-element")
 @JsModule("./gantt-caption-grid.js")
 @CssImport("./gantt-grid.css")
@@ -442,6 +442,25 @@ public class Gantt extends Component implements HasSize {
 	 */
 	public boolean isMovableStepsBetweenRows() {
 		return getElement().getProperty("movableStepsBetweenRows", true); 
+	}
+
+	/**
+	 * Set whether moved and resized steps snap to the start of the nearest
+	 * hour, day, week or month depending on the current resolution. Default is
+	 * <code>false</code>.
+	 */
+	public void setSnapToResolution(boolean enabled) {
+		getElement().setProperty("snapToResolution", enabled);
+	}
+
+	/**
+	 * Get boolean value of the web component's <code>snapToResolution</code>
+	 * property. When <code>true</code>, moved and resized steps snap to the start
+	 * of the nearest hour, day, week or month depending on the current
+	 * resolution. Default is <code>false</code>.
+	 */
+	public boolean isSnapToResolution() {
+		return getElement().getProperty("snapToResolution", false);
 	}
 
 	/**

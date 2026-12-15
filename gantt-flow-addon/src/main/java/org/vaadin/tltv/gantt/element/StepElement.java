@@ -10,7 +10,6 @@ import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 
 import org.vaadin.tltv.gantt.model.GanttStep;
-import org.vaadin.tltv.gantt.model.Resolution;
 import org.vaadin.tltv.gantt.util.GanttUtil;
 
 import com.vaadin.flow.component.Component;
@@ -110,8 +109,7 @@ public class StepElement extends Component implements HasComponents {
 	}
 
 	public void setStartDateTime(LocalDateTime startDateTime) {
-		getElement().setAttribute("start",
-				GanttUtil.formatDateTime(GanttUtil.resetTimeToMin(startDateTime, Resolution.Hour)));
+		getElement().setAttribute("start", GanttUtil.formatDateTime(startDateTime));
 	}
 
 	public LocalDateTime getStartDateTime() {
@@ -119,8 +117,7 @@ public class StepElement extends Component implements HasComponents {
 	}
 
 	public void setEndDateTime(LocalDateTime endDateTime) {
-		getElement().setAttribute("end",
-				GanttUtil.formatDateTime(GanttUtil.resetTimeToMin(endDateTime, Resolution.Hour)));
+		getElement().setAttribute("end", GanttUtil.formatDateTime(endDateTime));
 	}
 
 	public LocalDateTime getEndDateTime() {

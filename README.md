@@ -89,7 +89,7 @@ gantt.setEndDateTime(LocalDateTime.of(2026, 12, 12, 18, 0));
 
 Every step has a UID. It's generated when the step is added, if not set before. Methods that take a UID or a `GanttStep` work with both steps and sub-steps.
 
-`GanttStep` properties: `caption`, `backgroundColor` (e.g. `#a8d9ff` or `red`), `startDate` and `endDate` (inclusive `LocalDateTime`), `uid` and `identifier` (an optional application-specific `Long`).
+`GanttStep` properties: `caption`, `backgroundColor` (e.g. `#a8d9ff` or `red`), `startDate` and `endDate` (inclusive `LocalDateTime`), `movable` and `resizable` (whether users can move or resize this step, `true` by default), `uid` and `identifier` (an optional application-specific `Long`).
 
 | Method | Description |
 | --- | --- |

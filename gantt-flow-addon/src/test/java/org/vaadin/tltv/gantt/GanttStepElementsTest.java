@@ -51,10 +51,10 @@ class GanttStepElementsTest extends AttachedGanttTestBase {
         assertEquals("a", element.getElement().getProperty("uid"));
         assertEquals("Caption", element.getCaption());
         assertEquals("red", element.getBackgroundColor());
-        assertEquals("2026-01-01T08:00:00", element.getElement().getAttribute("start"));
-        assertEquals("2026-01-02T16:00:00", element.getElement().getAttribute("end"));
-        assertEquals(LocalDateTime.of(2026, 1, 1, 8, 0), element.getStartDateTime());
-        assertEquals(LocalDateTime.of(2026, 1, 2, 16, 0), element.getEndDateTime());
+        assertEquals("2026-01-01T08:30:00", element.getElement().getAttribute("start"));
+        assertEquals("2026-01-02T16:45:00", element.getElement().getAttribute("end"));
+        assertEquals(LocalDateTime.of(2026, 1, 1, 8, 30), element.getStartDateTime());
+        assertEquals(LocalDateTime.of(2026, 1, 2, 16, 45), element.getEndDateTime());
     }
 
     @Test

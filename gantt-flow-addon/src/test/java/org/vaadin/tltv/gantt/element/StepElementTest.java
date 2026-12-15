@@ -62,8 +62,8 @@ class StepElementTest {
         assertEquals("uid", stepElement.getElement().getProperty("uid"));
         assertEquals("Caption", stepElement.getCaption());
         assertEquals("red", stepElement.getBackgroundColor());
-        assertEquals(LocalDateTime.of(2026, 1, 1, 8, 0), stepElement.getStartDateTime());
-        assertEquals(LocalDateTime.of(2026, 1, 2, 16, 0), stepElement.getEndDateTime());
+        assertEquals(LocalDateTime.of(2026, 1, 1, 8, 30), stepElement.getStartDateTime());
+        assertEquals(LocalDateTime.of(2026, 1, 2, 16, 45), stepElement.getEndDateTime());
     }
 
     @Test
@@ -85,8 +85,8 @@ class StepElementTest {
 
         assertEquals("New", stepElement.getCaption());
         assertEquals("blue", stepElement.getBackgroundColor());
-        assertEquals(LocalDateTime.of(2026, 1, 2, 8, 0), stepElement.getStartDateTime());
-        assertEquals(LocalDateTime.of(2026, 1, 3, 16, 0), stepElement.getEndDateTime());
+        assertEquals(LocalDateTime.of(2026, 1, 2, 8, 30), stepElement.getStartDateTime());
+        assertEquals(LocalDateTime.of(2026, 1, 3, 16, 45), stepElement.getEndDateTime());
     }
 
     @Test
@@ -98,8 +98,8 @@ class StepElementTest {
 
         assertEquals("Element caption", stepElement.getCaption());
         assertEquals("green", stepElement.getBackgroundColor());
-        assertEquals(LocalDateTime.of(2026, 1, 6, 8, 0), stepElement.getStartDateTime());
-        assertEquals(LocalDateTime.of(2026, 1, 7, 16, 0), stepElement.getEndDateTime());
+        assertEquals(LocalDateTime.of(2026, 1, 6, 8, 30), stepElement.getStartDateTime());
+        assertEquals(LocalDateTime.of(2026, 1, 7, 16, 45), stepElement.getEndDateTime());
         assertEquals("Caption", model.getCaption());
         assertEquals(START, model.getStartDate());
     }

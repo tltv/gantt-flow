@@ -94,8 +94,8 @@ import tools.jackson.databind.node.ArrayNode;
  * components.
  */
 @Tag("gantt-element")
-@NpmPackage(value = "tltv-gantt-element", version = "1.1.2")
-@NpmPackage(value = "tltv-timeline-element", version = "1.1.4")
+@NpmPackage(value = "tltv-gantt-element", version = "1.1.3")
+@NpmPackage(value = "tltv-timeline-element", version = "1.1.5")
 @JsModule("tltv-gantt-element")
 @JsModule("./gantt-caption-grid.js")
 @CssImport("./gantt-grid.css")
@@ -115,6 +115,7 @@ public class Gantt extends Component implements HasSize {
 	private final Map<String, StepElement> preCachedStepElements = new HashMap<>();
 	private final Map<String, Registration> stepElementBindings = new HashMap<>();
 	private boolean extendOwnerStepOnly;
+	private String snapFunction;
 
 	/**
 	 * Default constructor with default settings. Sets locale to match
@@ -122,6 +123,8 @@ public class Gantt extends Component implements HasSize {
 	 */
 	public Gantt() {
 		setupDefaults();
+		// a function can't be a synchronized property, so set it again on every attach
+		addAttachListener(event -> applySnapFunction());
 		// let server handle DOM updates for moves between rows
 		getElement().setProperty("posponedMoveDOMChanges", true);
 		addListener(StepMoveEvent.class, event -> {
@@ -442,6 +445,89 @@ public class Gantt extends Component implements HasSize {
 	 */
 	public boolean isMovableStepsBetweenRows() {
 		return getElement().getProperty("movableStepsBetweenRows", true); 
+	}
+
+	/**
+	 * Set whether moved and resized steps snap to the start of the nearest
+	 * hour, day, week or month depending on the current resolution. Default is
+	 * <code>false</code>.
+	 */
+	public void setSnapToResolution(boolean enabled) {
+		getElement().setProperty("snapToResolution", enabled);
+	}
+
+	/**
+	 * Get boolean value of the web component's <code>snapToResolution</code>
+	 * property. When <code>true</code>, moved and resized steps snap to the start
+	 * of the nearest hour, day, week or month depending on the current
+	 * resolution. Default is <code>false</code>.
+	 */
+	public boolean isSnapToResolution() {
+		return getElement().getProperty("snapToResolution", false);
+	}
+
+	/**
+	 * Shift the snapping points of {@link #setSnapToResolution(boolean)} from the
+	 * start of each hour, day, week or month by the given wall-clock duration.
+	 * For example <code>Duration.ofHours(8)</code> snaps to 08:00 in the day
+	 * resolution and <code>Duration.ofDays(-1)</code> to the last day of the
+	 * month in the month resolution. <code>null</code> removes the offset.
+	 */
+	public void setSnapOffset(Duration offset) {
+		if (offset == null || offset.isZero()) {
+			getElement().removeProperty("snapOffset");
+		} else {
+			// Duration.toString() puts the sign after "PT" ("PT-8H"), the web component expects "-PT8H"
+			getElement().setProperty("snapOffset", (offset.isNegative() ? "-" : "") + offset.abs());
+		}
+	}
+
+	/**
+	 * Get the offset of the snapping points set with
+	 * {@link #setSnapOffset(Duration)}. Default is {@link Duration#ZERO}.
+	 */
+	public Duration getSnapOffset() {
+		String offset = getElement().getProperty("snapOffset");
+		return offset == null || offset.isEmpty() ? Duration.ZERO : Duration.parse(offset);
+	}
+
+	/**
+	 * Set custom snapping for {@link #setSnapToResolution(boolean)} as the body
+	 * of a JavaScript function. It runs in the browser while a step is moved or
+	 * resized, with arguments <code>date</code> (the <code>Date</code> under the
+	 * pointer) and <code>context</code>, and returns the <code>Date</code> the step
+	 * edge snaps to. <code>context</code> has <code>resolution</code>,
+	 * <code>zone</code>, <code>firstDayOfWeek</code>, <code>edge</code>
+	 * (<code>'start'</code> or <code>'end'</code>) and <code>snap(date)</code>, the
+	 * default snapping. For example, to snap only the start of a step and leave
+	 * the end where it's dropped:
+	 * 
+	 * <pre>
+	 * gantt.setSnapFunction("return context.edge === 'start' ? context.snap(date) : date;");
+	 * </pre>
+	 * 
+	 * The code is run as is, so never build it from user input.
+	 * <code>null</code> restores the default snapping.
+	 */
+	public void setSnapFunction(String functionBody) {
+		this.snapFunction = functionBody == null || functionBody.isBlank() ? null : functionBody;
+		if (isAttached()) {
+			applySnapFunction();
+		}
+	}
+
+	/**
+	 * Get the body of the custom snapping function set with
+	 * {@link #setSnapFunction(String)}, or <code>null</code> for the default
+	 * snapping.
+	 */
+	public String getSnapFunction() {
+		return snapFunction;
+	}
+
+	private void applySnapFunction() {
+		getElement().executeJs("this.snapFunction = $0 ? new Function('date', 'context', $0) : undefined;",
+				snapFunction);
 	}
 
 	/**

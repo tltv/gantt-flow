@@ -123,6 +123,45 @@ class StepElementTest {
     }
 
     @Test
+    void stepIsMovableAndResizableByDefault() {
+        assertTrue(stepElement.isMovable());
+        assertTrue(stepElement.isResizable());
+        assertEquals("true", stepElement.getElement().getAttribute("movable"));
+        assertEquals("true", stepElement.getElement().getAttribute("resizable"));
+    }
+
+    @Test
+    void constructorCopiesMovableAndResizable() {
+        Step step = step("locked");
+        step.setMovable(false);
+        step.setResizable(false);
+
+        StepElement element = new StepElement(step);
+
+        assertFalse(element.isMovable());
+        assertFalse(element.isResizable());
+        assertEquals("false", element.getElement().getAttribute("movable"));
+        assertEquals("false", element.getElement().getAttribute("resizable"));
+    }
+
+    @Test
+    void refreshCopiesMovableAndResizable() {
+        model.setMovable(false);
+        model.setResizable(false);
+        stepElement.refresh();
+
+        assertFalse(stepElement.isMovable());
+        assertFalse(stepElement.isResizable());
+
+        model.setMovable(true);
+        model.setResizable(true);
+        stepElement.refresh();
+
+        assertTrue(stepElement.isMovable());
+        assertTrue(stepElement.isResizable());
+    }
+
+    @Test
     void stepWithNullBackgroundColorCanBeCreated() {
         Step step = step("no-color");
         step.setBackgroundColor(null);

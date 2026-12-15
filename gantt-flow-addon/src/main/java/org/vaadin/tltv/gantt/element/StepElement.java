@@ -47,6 +47,8 @@ public class StepElement extends Component implements HasComponents {
 		setBackgroundColor(model.getBackgroundColor());
 		setStartDateTime(model.getStartDate());
 		setEndDateTime(model.getEndDate());
+		setMovable(model.isMovable());
+		setResizable(model.isResizable());
 	}
 	
 	public String getUid() {
@@ -75,6 +77,30 @@ public class StepElement extends Component implements HasComponents {
 		return getElement().getAttribute("backgroundColor");
 	}
 	
+	/**
+	 * Sets whether users can move this step. Has effect only when the Gantt allows
+	 * moving steps.
+	 */
+	public void setMovable(boolean movable) {
+		getElement().setAttribute("movable", Boolean.toString(movable));
+	}
+
+	public boolean isMovable() {
+		return !"false".equals(getElement().getAttribute("movable"));
+	}
+
+	/**
+	 * Sets whether users can resize this step. Has effect only when the Gantt
+	 * allows resizing steps.
+	 */
+	public void setResizable(boolean resizable) {
+		getElement().setAttribute("resizable", Boolean.toString(resizable));
+	}
+
+	public boolean isResizable() {
+		return !"false".equals(getElement().getAttribute("resizable"));
+	}
+
 	private void setOrRemoveAttribute(String attribute, String value) {
 		if (value == null) {
 			getElement().removeAttribute(attribute);

@@ -94,7 +94,7 @@ import tools.jackson.databind.node.ArrayNode;
  * components.
  */
 @Tag("gantt-element")
-@NpmPackage(value = "tltv-gantt-element", version = "1.1.3")
+@NpmPackage(value = "tltv-gantt-element", version = "1.1.4")
 @NpmPackage(value = "tltv-timeline-element", version = "1.1.5")
 @JsModule("tltv-gantt-element")
 @JsModule("./gantt-caption-grid.js")

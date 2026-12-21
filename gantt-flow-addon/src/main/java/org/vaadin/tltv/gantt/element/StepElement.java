@@ -58,6 +58,18 @@ public class StepElement extends Component implements HasComponents {
 		return model;
 	}
 
+	/**
+	 * Sets the uid of the parent step in a tree of steps. A step dragged to
+	 * another row takes its descendant rows along. <code>null</code> clears it.
+	 */
+	public void setParentUid(String parentUid) {
+		setOrRemoveAttribute("parentuid", parentUid);
+	}
+
+	public String getParentUid() {
+		return getElement().getAttribute("parentuid");
+	}
+
 	/** Sets caption text. <code>null</code> clears it. */
 	public void setCaption(String caption) {
 		setOrRemoveAttribute("caption", caption);

@@ -45,6 +45,7 @@ class GanttPropertiesTest {
         assertTrue(gantt.isResizableSteps());
         assertTrue(gantt.isMovableStepsBetweenRows());
         assertFalse(gantt.isSnapToResolution());
+        assertFalse(gantt.isLiveRowReordering());
         assertEquals(Duration.ZERO, gantt.getSnapOffset());
         assertNull(gantt.getSnapFunction());
         assertTrue(gantt.isStepCaptionOverflow());
@@ -198,7 +199,9 @@ class GanttPropertiesTest {
                 Arguments.of("movableStepsBetweenRows", (BooleanSetter) Gantt::setMovableStepsBetweenRows,
                         (Predicate<Gantt>) Gantt::isMovableStepsBetweenRows),
                 Arguments.of("snapToResolution", (BooleanSetter) Gantt::setSnapToResolution,
-                        (Predicate<Gantt>) Gantt::isSnapToResolution));
+                        (Predicate<Gantt>) Gantt::isSnapToResolution),
+                Arguments.of("liveRowReordering", (BooleanSetter) Gantt::setLiveRowReordering,
+                        (Predicate<Gantt>) Gantt::isLiveRowReordering));
     }
 
     @ParameterizedTest(name = "{0}")

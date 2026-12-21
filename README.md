@@ -83,6 +83,7 @@ gantt.setEndDateTime(LocalDateTime.of(2026, 12, 12, 18, 0));
 | `setResizableSteps(boolean)` | Users can resize steps. | `true` |
 | `setMovableStepsBetweenRows(boolean)` | Users can move steps to another row. Has no effect when steps aren't movable. | `true` |
 | `setSnapToResolution(boolean)` | Moved and resized steps snap to the start of the nearest hour, day, week or month, depending on the resolution. | `false` |
+| `setLiveRowReordering(boolean)` | While a step is dragged to another row, the other rows make room for it, showing the order after the drop. With a caption `TreeGrid`, the step's new parent is shown while dragging. | `false` |
 | `setSnapOffset(Duration)` | Shifts the snapping points, e.g. `Duration.ofHours(8)` snaps to 08:00 in the day resolution. | none |
 | `setSnapFunction(String)` | Custom snapping as the body of a JavaScript function with arguments `date` and `context`, returning the snapped `Date`. `context.snap(date)` is the default snapping. | none |
 | `setStepCaptionOverflow(boolean)` | A caption that doesn't fit in its step may run past the step's end, up to `--gantt-step-caption-overflow-width`. Steps with sub-steps are not affected. | `true` |
@@ -178,6 +179,8 @@ wrapper.getStyle().set("display", "flex");
 | `getCaptionGrid()` / `getCaptionTreeGrid()` | The current caption grid, or `null`. |
 | `removeCaptionGrid()` | Stop syncing the caption grid. Doesn't detach it. |
 | `expand(Step)`, `expand(Collection<Step>)`, with optional `expandWholeSubTree` | Add the children of the given steps from the tree grid's data. |
+
+A step dragged to another row takes its expanded child rows along. With `setLiveRowReordering(true)`, the step's new parent is decided by the rows around it after the drop: the parent's row is highlighted while dragging, and a small label next to the step shows `↳` (child of the highlighted row) or `⇤` (top level). The tree grid rows don't move while dragging.
 
 Add child steps to a tree grid through its `TreeData`; set their UIDs first:
 

@@ -15,6 +15,8 @@ public class StepMoveEvent extends ComponentEvent<Gantt> {
 
 	private final String uid;
 	private final String newUid;
+	private final boolean newParentDecided;
+	private final String newParentUid;
 	private final LocalDateTime start;
 	private final LocalDateTime end;
 	
@@ -22,10 +24,14 @@ public class StepMoveEvent extends ComponentEvent<Gantt> {
 			@EventData("event.detail.uid") String uid,
 			@EventData("event.detail.newUid") String newUid,
 			@EventData("event.detail.start") String start,
-			@EventData("event.detail.end") String end) {
+			@EventData("event.detail.end") String end,
+			@EventData("'newParentUid' in event.detail") boolean newParentDecided,
+			@EventData("event.detail.newParentUid") String newParentUid) {
 		super(source, fromClient);
 		this.uid = uid;
 		this.newUid = newUid;
+		this.newParentDecided = newParentDecided;
+		this.newParentUid = newParentUid;
 		this.start = GanttUtil.parseLocalDateTime(start);
 		this.end = GanttUtil.parseLocalDateTime(end);
 	}
@@ -49,5 +55,23 @@ public class StepMoveEvent extends ComponentEvent<Gantt> {
 	
 	public String getNewUid() {
 		return newUid;
+	}
+
+	/**
+	 * Whether the client decided the new parent of the moved step, see
+	 * {@link #getNewParentUid()}. Only with {@link Gantt#setLiveRowReordering(boolean)}.
+	 */
+	public boolean isNewParentDecided() {
+		return newParentDecided;
+	}
+
+	/**
+	 * Uid of the parent step that the moved step gets in the caption
+	 * {@link com.vaadin.flow.component.treegrid.TreeGrid}, as shown while
+	 * dragging. <code>null</code> for a root step, or when
+	 * {@link #isNewParentDecided()} is <code>false</code>.
+	 */
+	public String getNewParentUid() {
+		return newParentUid;
 	}
 }

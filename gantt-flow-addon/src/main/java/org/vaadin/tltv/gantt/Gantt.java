@@ -1636,7 +1636,8 @@ public class Gantt extends Component implements HasSize {
 	 */
 	private int moveChildStepRecursively(int toIndex, TreeGrid<Step> grid, Step step) {
 		var dataProvider = grid.getDataProvider();
-		if (dataProvider.hasChildren(step)) {
+		// children of a collapsed step are not shown as steps
+		if (dataProvider.hasChildren(step) && grid.isExpanded(step)) {
 			int index = 1;
 			for (Step child : grid.getTreeData().getChildren(step)) {
 				int targetIndex = toIndex < indexOf(child) ? toIndex + index : toIndex;

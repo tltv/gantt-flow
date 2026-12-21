@@ -664,6 +664,41 @@ class CaptionGridTest extends AttachedGanttTestBase {
             expectedFlatOrder("a", "a1", "b", "c", "c1", "c1x");
         }
 
+        @Test
+        void parentWithCollapsedChildMovedDown() {
+            startWithTree("a", "a1", "a1x", "a2", "b", "c");
+            grid.collapse(steps.get("a1"));
+            expectedFlatOrder("a", "a1", "a2", "b", "c");
+            moveByUser("a", "b");
+            expectedFlatOrder("b", "a", "a1", "a2", "c");
+        }
+
+        @Test
+        void parentWithCollapsedChildMovedUp() {
+            startWithTree("a", "b", "b1", "b1x", "b2", "c");
+            grid.collapse(steps.get("b1"));
+            moveByUser("b", "a");
+            expectedFlatOrder("b", "b1", "b2", "a", "c");
+        }
+
+        @Test
+        void parentWithCollapsedChildMovedWithClientDecidedParent() {
+            startWithTree("a", "a1", "a1x", "a2", "b", "c");
+            grid.collapse(steps.get("a1"));
+            moveByUser("a", "c", null);
+            expectedFlatOrder("b", "c", "a", "a1", "a2");
+        }
+
+        @Test
+        void parentWithCollapsedChildKeepsChildCollapsedAfterMove() {
+            startWithTree("a", "a1", "a1x", "a2", "b");
+            grid.collapse(steps.get("a1"));
+            moveByUser("a", "b");
+            assertFalse(grid.isExpanded(steps.get("a1")));
+            tester.expand(2);
+            expectedFlatOrder("b", "a", "a1", "a1x", "a2");
+        }
+
         // parent decided by the client (live row reordering)
 
         @Test

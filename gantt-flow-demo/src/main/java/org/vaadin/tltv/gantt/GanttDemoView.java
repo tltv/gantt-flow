@@ -547,6 +547,13 @@ public class GanttDemoView extends VerticalLayout {
 		showCurrentTime.setCheckable(true);
 		showCurrentTime.setChecked(gantt.isCurrentTimeVisible());
 
+		MenuItem showHierarchyLines = menuView.getSubMenu().addItem("Show hierarchy lines");
+		showHierarchyLines.addClickListener(event -> {
+			gantt.setHierarchyLinesVisible(event.getSource().isChecked());
+		});
+		showHierarchyLines.setCheckable(true);
+		showHierarchyLines.setChecked(gantt.isHierarchyLinesVisible());
+
 		MenuItem stepCaptionOverflow = menuView.getSubMenu().addItem("Overflowing step captions");
 		stepCaptionOverflow.addClickListener(event -> {
 			gantt.setStepCaptionOverflow(event.getSource().isChecked());
@@ -618,6 +625,13 @@ public class GanttDemoView extends VerticalLayout {
 		});
 		movableStepsBetweenRows.setCheckable(true);
 		movableStepsBetweenRows.setChecked(gantt.isMovableStepsBetweenRows());
+
+		MenuItem liveRowReordering = menuEdit.getSubMenu().addItem("Live row reordering");
+		liveRowReordering.addClickListener(event -> {
+			gantt.setLiveRowReordering(event.getSource().isChecked());
+		});
+		liveRowReordering.setCheckable(true);
+		liveRowReordering.setChecked(gantt.isLiveRowReordering());
 
 		MenuItem snapToResolution = menuEdit.getSubMenu().addItem("Snap steps to resolution");
 		MenuItem snapOffset = menuEdit.getSubMenu().addItem("Snap offset");

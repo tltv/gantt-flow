@@ -62,6 +62,7 @@ The main classes are in `org.vaadin.tltv.gantt`:
 | `setTwelveHourClock(boolean)` | 12-hour time format in the timeline. | `false` |
 | `setYearRowVisible(boolean)` / `setMonthRowVisible(boolean)` | Show the year and month header rows. | `true` |
 | `setCurrentTimeVisible(boolean)` | Highlight the current date and draw a line at the current time. | `false` |
+| `setHierarchyLinesVisible(boolean)` | Show the tree of steps of a caption `TreeGrid` with lines from each parent step to its child rows right below it. A dot marks where a line enters a step when the step above covers it. | `false` |
 | `setWidth(String)` / `setHeight(String)` | Component size. With a fixed height the content scrolls vertically. | `100%` / `auto` |
 | `fetchVisibleRange(SerializableConsumer<VisibleRange>)` | Reads the visible part of the timeline from the browser, asynchronously. Gives `null` if the timeline isn't rendered yet. | |
 
@@ -208,6 +209,15 @@ gantt-element {
 | --- | --- | --- |
 | `--grid-line-color` | Background grid lines. | `#eee` |
 | `--gantt-current-time-color` | Current time line, see `setCurrentTimeVisible`. | `#e53935` |
+| `--gantt-hierarchy-line-color` | Lines from parent steps to their child rows, see `setHierarchyLinesVisible`. Dots take the color of their line. | `#8c8c8c` |
+| `--gantt-hierarchy-line-color-2` ... `-5` | Lines moved next to another line in the same column, to tell them apart. Each move takes the next color, after the fifth the first one again. | `#d96f1e`, `#2f86d6`, `#4c9f38`, `#9a6ad6` |
+| `--gantt-hierarchy-line-width` | Width of the hierarchy lines. | `1px` |
+| `--gantt-new-parent-color` | With `setLiveRowReordering`, the new parent's row while a step is dragged. | `rgba(25, 118, 210, 0.22)` |
+| `--gantt-new-parent-range-color` | The rows from the new parent to the end of the dragged branch. | `rgba(25, 118, 210, 0.07)` |
+| `--gantt-new-parent-label-color` | Background of the label next to the dragged step: `↳` child of the highlighted row, `⇤` top level. | `#1976d2` |
+| `--gantt-new-parent-label-symbol-color` | Symbol in that label. | `#fff` |
+| `--gantt-moving-branch-color` | Outline of a dragged step and its child rows. | `#1976d2` |
+| `--gantt-moving-branch-shadow` | Shadow of that outline, `none` for no shadow. | `0 2px 8px rgba(0, 0, 0, 0.2)` |
 | `--gantt-step-caption-overflow-width` | How far a caption may run past its step's end, see `setStepCaptionOverflow`. | `8em` |
 | `--gantt-element-width` / `--gantt-element-height` | Size. Set by `setWidth`/`setHeight`. | `100%` / `auto` |
 

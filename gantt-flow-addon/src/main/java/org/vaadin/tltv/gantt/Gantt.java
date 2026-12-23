@@ -437,6 +437,25 @@ public class Gantt extends Component implements HasSize {
 		return getElement().getProperty("currentTimeVisible", false);
 	}
 
+	/**
+	 * Set whether lines show the tree of steps of a caption {@link TreeGrid}:
+	 * lines run from each parent step to its child rows right below it. Maps to the web component's
+	 * <code>hierarchyLinesVisible</code> property. Default is <code>false</code>.
+	 *
+	 * @param visible <code>true</code> to show the hierarchy lines
+	 */
+	public void setHierarchyLinesVisible(boolean visible) {
+		getElement().setProperty("hierarchyLinesVisible", visible);
+	}
+
+	/**
+	 * Get boolean value of the web component's <code>hierarchyLinesVisible</code>
+	 * property. Default is <code>false</code>.
+	 */
+	public boolean isHierarchyLinesVisible() {
+		return getElement().getProperty("hierarchyLinesVisible", false);
+	}
+
 	public void setMovableSteps(boolean enabled) {
 		getElement().setProperty("movableSteps", enabled);
 	}

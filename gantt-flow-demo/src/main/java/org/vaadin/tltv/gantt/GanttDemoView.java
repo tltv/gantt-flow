@@ -141,6 +141,8 @@ public class GanttDemoView extends VerticalLayout {
 		gantt.setResolution(Resolution.Day);
 		gantt.setLocale(UI.getCurrent().getLocale());
 		gantt.setTimeZone(TimeZone.getDefault());
+		gantt.setLiveRowReordering(true);
+		gantt.setHierarchyLinesVisible(true);
 
 		// Initial steps: a website redesign project showcasing different step features.
 		// The project follows the current date: kickoff is done and requirements are in progress.

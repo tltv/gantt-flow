@@ -62,7 +62,7 @@ The main classes are in `org.vaadin.tltv.gantt`:
 | `setTwelveHourClock(boolean)` | 12-hour time format in the timeline. | `false` |
 | `setYearRowVisible(boolean)` / `setMonthRowVisible(boolean)` | Show the year and month header rows. | `true` |
 | `setCurrentTimeVisible(boolean)` | Highlight the current date and draw a line at the current time. | `false` |
-| `setHierarchyLinesVisible(boolean)` | Show the tree of steps of a caption `TreeGrid` with lines from each parent step to its child rows right below it. A dot marks where a line enters a step when the step above covers it. | `false` |
+| `setHierarchyLinesVisible(boolean)` | Show the tree of steps (see [Step hierarchy](#step-hierarchy)) with lines from each parent step to its child rows right below it. A dot marks where a line enters a step when the step above covers it. | `false` |
 | `setWidth(String)` / `setHeight(String)` | Component size. With a fixed height the content scrolls vertically. | `100%` / `auto` |
 | `fetchVisibleRange(SerializableConsumer<VisibleRange>)` | Reads the visible part of the timeline from the browser, asynchronously. Gives `null` if the timeline isn't rendered yet. | |
 
@@ -84,7 +84,7 @@ gantt.setEndDateTime(LocalDateTime.of(2026, 12, 12, 18, 0));
 | `setResizableSteps(boolean)` | Users can resize steps. | `true` |
 | `setMovableStepsBetweenRows(boolean)` | Users can move steps to another row. Has no effect when steps aren't movable. | `true` |
 | `setSnapToResolution(boolean)` | Moved and resized steps snap to the start of the nearest hour, day, week or month, depending on the resolution. | `false` |
-| `setLiveRowReordering(boolean)` | While a step is dragged to another row, the other rows make room for it, showing the order after the drop. With a caption `TreeGrid`, the step's new parent is shown while dragging. | `false` |
+| `setLiveRowReordering(boolean)` | While a step is dragged to another row, the other rows make room for it, showing the order after the drop. The step's new parent is shown while dragging. | `false` |
 | `setSnapOffset(Duration)` | Shifts the snapping points, e.g. `Duration.ofHours(8)` snaps to 08:00 in the day resolution. | none |
 | `setSnapFunction(String)` | Custom snapping as the body of a JavaScript function with arguments `date` and `context`, returning the snapped `Date`. `context.snap(date)` is the default snapping. | none |
 | `setStepCaptionOverflow(boolean)` | A caption that doesn't fit in its step may run past the step's end, up to `--gantt-step-caption-overflow-width`. Steps with sub-steps are not affected. | `true` |
@@ -162,6 +162,19 @@ gantt.addStepResizeListener(event -> {
 });
 ```
 
+## Step hierarchy
+
+Steps can form a tree. `Step.getParent()` returns a step's parent, or `null` for a top-level step. Without a caption `TreeGrid`, the parent is set with `Step.setParent(Step)`. Put child steps right after their parent:
+
+```java
+child.setParent(parentStep);
+gantt.addSteps(parentStep, child);
+```
+
+Call `gantt.refresh(uid)` after changing the parent of a step already in the Gantt. When a caption `TreeGrid` is used, its `TreeData` decides the parents: `buildCaptionTreeGrid` builds its tree from the parents that are set, and the Gantt then keeps `Step.getParent()` in sync with the tree data. Change the hierarchy in the `TreeData` then, not with `setParent`.
+
+A step dragged to another row takes its child rows along. With `setLiveRowReordering(true)`, the step's new parent is decided by the rows around it after the drop: the parent's row is highlighted while dragging, and a small label next to the step shows `↳` (child of the highlighted row) or `⇤` (top level).
+
 ## Caption grid
 
 `buildCaptionGrid(String header)` creates a `Grid<Step>` with one caption column, kept in sync with the steps and scrolled together with the Gantt. `buildCaptionTreeGrid(String header)` creates a `TreeGrid<Step>`: expanding a row adds its children as steps and collapsing removes them. The grid isn't attached to any layout, so place it next to the Gantt:
@@ -178,10 +191,10 @@ wrapper.getStyle().set("display", "flex");
 | Method | Description |
 | --- | --- |
 | `getCaptionGrid()` / `getCaptionTreeGrid()` | The current caption grid, or `null`. |
-| `removeCaptionGrid()` | Stop syncing the caption grid. Doesn't detach it. |
+| `removeCaptionGrid()` | Stop syncing the caption grid. Doesn't detach it. Steps of a tree grid become a flat list. |
 | `expand(Step)`, `expand(Collection<Step>)`, with optional `expandWholeSubTree` | Add the children of the given steps from the tree grid's data. |
 
-A step dragged to another row takes its expanded child rows along. With `setLiveRowReordering(true)`, the step's new parent is decided by the rows around it after the drop: the parent's row is highlighted while dragging, and a small label next to the step shows `↳` (child of the highlighted row) or `⇤` (top level). The tree grid rows don't move while dragging.
+A step dragged to another row takes its expanded child rows along, and the tree grid follows the new order and parent after the drop. The tree grid rows don't move while dragging.
 
 Add child steps to a tree grid through its `TreeData`; set their UIDs first:
 

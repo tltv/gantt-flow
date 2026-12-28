@@ -66,8 +66,8 @@ public class StepMoveEvent extends ComponentEvent<Gantt> {
 	}
 
 	/**
-	 * Uid of the parent step that the moved step gets in the caption
-	 * {@link com.vaadin.flow.component.treegrid.TreeGrid}, as shown while
+	 * Uid of the parent step that the moved step gets (see
+	 * {@link org.vaadin.tltv.gantt.model.Step#getParent()}), as shown while
 	 * dragging. <code>null</code> for a root step, or when
 	 * {@link #isNewParentDecided()} is <code>false</code>.
 	 */

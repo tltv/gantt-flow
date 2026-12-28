@@ -110,7 +110,7 @@ public class Gantt extends Component implements HasSize {
 	private Registration captionTreeGridExpandListener;
 	private Registration captionTreeGridCollapseListener;
 	private final Set<ComponentEventListener<StepMoveEvent>> moveListeners = new HashSet<>();
-	private final ListSignal<Step> stepsSignal = new ListSignal<>();
+	private final StepListSignal<Step> stepsSignal = new StepListSignal<>();
 	private final Map<String, ListSignal<SubStep>> subStepsSignals = new HashMap<>();
 	private final Map<String, StepElement> preCachedStepElements = new HashMap<>();
 	private final Map<String, Registration> stepElementBindings = new HashMap<>();
@@ -845,24 +845,24 @@ public class Gantt extends Component implements HasSize {
 			reset();
 			return false;
 		}
-		doMoveStep(indexOf(moveStep), targetStepUid, moveStep);
-		Step previous = moveStep;
-		for (Step child : branch) {
-			int from = indexOf(child);
-			int after = indexOf(previous);
-			int to = from < after ? after : after + 1;
-			if (from != to) {
-				stepsSignal.moveTo(stepsSignal.peek().get(from), to);
-			}
-			previous = child;
-		}
+		List<Step> order = new ArrayList<>(getStepsList());
+		int toIndex = indexOf(targetStepUid);
+		order.remove(moveStep);
+		order.add(toIndex, moveStep);
+		reorderRowsAfter(order, moveStep, branch);
 		applyClientDecidedParent(moveStep);
 		updateParentUids();
-		if (!branch.isEmpty()) {
-			// TODO without batch update support for ListSignal, reset can't be removed
-			reset();
-		}
 		return true;
+	}
+
+	/*
+	 * Updates steps to the given order with the given rows moved right after the
+	 * step.
+	 */
+	private void reorderRowsAfter(List<Step> order, Step step, List<Step> rows) {
+		order.removeAll(rows);
+		order.addAll(order.indexOf(step) + 1, rows);
+		stepsSignal.reorder(order);
 	}
 
 	/*
@@ -1577,9 +1577,7 @@ public class Gantt extends Component implements HasSize {
 		List<Step> treeOrder = new ArrayList<>();
 		addFlatTreeOrder(treeData, treeData.getRootItems(), treeOrder);
 		if (!treeOrder.equals(getStepsList())) {
-			getStepElements().forEach(step -> preCachedStepElements.put(step.getUid(), step));
-			stepsSignal.clear();
-			treeOrder.forEach(stepsSignal::insertLast);
+			stepsSignal.reorder(treeOrder);
 		}
 		return treeData;
 	}
@@ -1647,14 +1645,11 @@ public class Gantt extends Component implements HasSize {
 			treeData.setParent(step, newParent);
 			treeData.moveAfterSibling(step, null);
 		}
-		boolean isStepExpanded = getCaptionTreeGrid().isExpanded(step);
-		if(isStepExpanded) {
-			moveChildStepRecursively(index, getCaptionTreeGrid(), step);
-		}
-		// TODO without batch update support for ListSignal, reset can't be removed
-		if(isStepExpanded) {
-			// state tree changes are messed up now. DOM is correct. Need to reset it all.
-			reset();
+		if (getCaptionTreeGrid().isExpanded(step)) {
+			// children of a collapsed step are not in the Gantt
+			List<Step> visibleSubTree = getFlatSubTreeRecursively(treeData, step).stream().filter(this::contains)
+					.toList();
+			reorderRowsAfter(new ArrayList<>(getStepsList()), step, visibleSubTree);
 		}
 	}
 
@@ -1692,6 +1687,10 @@ public class Gantt extends Component implements HasSize {
 		return null;
 	}
 
+	/*
+	 * Recreates the step rows in the current order, to undo a move done only in
+	 * the client.
+	 */
 	private void reset() {
 		var all = stepsSignal.peekValues();
 		getStepElements().forEach(step -> preCachedStepElements.put(step.getUid(), step));
@@ -1782,26 +1781,6 @@ public class Gantt extends Component implements HasSize {
 				removeChildStepRecursively(grid, child);
 			}
 		}
-	}
-
-	/**
-	 * Move all child steps directed by the TreeGrid's hierarchical data
-	 * source.
-	 */
-	private int moveChildStepRecursively(int toIndex, TreeGrid<Step> grid, Step step) {
-		var dataProvider = grid.getDataProvider();
-		// children of a collapsed step are not shown as steps
-		if (dataProvider.hasChildren(step) && grid.isExpanded(step)) {
-			int index = 1;
-			for (Step child : grid.getTreeData().getChildren(step)) {
-				int targetIndex = toIndex < indexOf(child) ? toIndex + index : toIndex;
-				moveStep(targetIndex, child, false);
-				index += moveChildStepRecursively(targetIndex, grid, child);
-				index++;
-			}
-			return index - 1;
-		}
-		return 0;
 	}
 
 	/**

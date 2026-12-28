@@ -28,7 +28,6 @@ import org.vaadin.tltv.gantt.model.SubStep;
 
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.contextmenu.ContextMenu;
 import com.vaadin.flow.component.contextmenu.MenuItem;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.grid.Grid;
@@ -72,8 +71,6 @@ public class GanttDemoView extends VerticalLayout {
 	private TimePicker endTimeField;
 	
 	private SizeOption size = SizeOption.FULL_WIDTH;
-	private int clickedBackgroundIndex;
-	private LocalDateTime clickedBackgroundDate;
 	private int stepCounter;
 
 	private boolean addTreeData = true;
@@ -208,7 +205,7 @@ public class GanttDemoView extends VerticalLayout {
 		gantt.getStepElement(wireframes.getUid()).add(createProgressBar(0));
 		gantt.getStepElement(development.getUid()).add(createProgressBar(0));
 
-		// Add dynamic context menu for gantt background. Clicked index is registered via addGanttClickListener and addStepClickListener.
+		// Add dynamic context menu for gantt background and steps.
 		addDynamicBackgroundContextMenu(gantt);
 
 		// Add dynamic context menu for sub steps
@@ -254,13 +251,16 @@ public class GanttDemoView extends VerticalLayout {
 	}
 
 	private void addDynamicBackgroundContextMenu(Gantt gantt) {
-		ContextMenu backgroundContextMenu = new ContextMenu();
-		backgroundContextMenu.setTarget(gantt);
-		gantt.getElement().addEventListener("vaadin-context-menu-before-open", event -> {
+		gantt.addContextMenu((backgroundContextMenu, target) -> {
+			Step targetStep = gantt.getStep(target.rowUid());
+			int targetIndex = targetStep != null ? target.index() : gantt.getStepsList().size();
+
 			backgroundContextMenu.removeAll();
-			backgroundContextMenu.addItem("Add step at index " + clickedBackgroundIndex,
-					e -> onHandleAddStepContextMenuAction(clickedBackgroundIndex, clickedBackgroundDate));
-			var targetStep = gantt.getStepsList().get(clickedBackgroundIndex);
+			backgroundContextMenu.addItem("Add step at index " + targetIndex,
+					e -> onHandleAddStepContextMenuAction(targetIndex, target.date()));
+			if (targetStep == null) {
+				return; // opened outside of the rows
+			}
 			backgroundContextMenu.addItem("Add sub-step for " + targetStep.getCaption(),
 					e -> onHandleAddSubStepContextMenuAction(targetStep.getUid()));
 			backgroundContextMenu.addComponent(new Hr());
@@ -298,10 +298,11 @@ public class GanttDemoView extends VerticalLayout {
 
 	private void addDynamicSubStepContextMenu(StepElement stepElement) {
 		stepElement.addContextMenu((contextMenu, uid) -> {
+			int targetIndex = gantt.indexOf(uid);
+			Step targetStep = gantt.getSubStep(uid).getOwner();
 			contextMenu.removeAll();
-			contextMenu.addItem("Add step at index " + clickedBackgroundIndex,
-					e -> onHandleAddStepContextMenuAction(clickedBackgroundIndex, stepElement.getStartDateTime()));
-			var targetStep = gantt.getStepsList().get(clickedBackgroundIndex);
+			contextMenu.addItem("Add step at index " + targetIndex,
+					e -> onHandleAddStepContextMenuAction(targetIndex, stepElement.getStartDateTime()));
 			contextMenu.addItem("Add sub-step for " + targetStep.getCaption(),
 					e -> onHandleAddSubStepContextMenuAction(targetStep.getUid()));
 			contextMenu.addComponent(new Hr());
@@ -363,8 +364,6 @@ public class GanttDemoView extends VerticalLayout {
 	}
 	
 	private void onGanttBackgroundClick(GanttClickEvent event) {
-		clickedBackgroundIndex = event.getIndex() != null ? event.getIndex() : 0;
-		clickedBackgroundDate = event.getDate();
 		if(event.getButton() == 2) {
 			Notification.show("Clicked with mouse 2 at index: " + event.getIndex());
 		} else {
@@ -373,7 +372,6 @@ public class GanttDemoView extends VerticalLayout {
 	}
 	
 	private void onGanttStepClick(StepClickEvent event) {
-		clickedBackgroundIndex = event.getIndex();
 		Notification.show("Clicked step " + event.getAnyStep().getCaption());
 	}
 	

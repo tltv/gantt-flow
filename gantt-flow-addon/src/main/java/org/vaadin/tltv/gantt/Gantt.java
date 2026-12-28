@@ -53,6 +53,7 @@ import org.vaadin.tltv.gantt.event.StepMoveEvent;
 import org.vaadin.tltv.gantt.event.StepResizeEvent;
 import org.vaadin.tltv.gantt.event.GanttDataChangeEvent.DataEvent;
 import org.vaadin.tltv.gantt.model.GanttStep;
+import org.vaadin.tltv.gantt.model.GanttTarget;
 import org.vaadin.tltv.gantt.model.Resolution;
 import org.vaadin.tltv.gantt.model.Step;
 import org.vaadin.tltv.gantt.model.SubStep;
@@ -63,6 +64,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentEventListener;
 import com.vaadin.flow.component.HasSize;
 import com.vaadin.flow.component.Tag;
+import com.vaadin.flow.component.contextmenu.ContextMenu;
 import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
@@ -73,6 +75,7 @@ import com.vaadin.flow.data.provider.hierarchy.TreeData;
 import com.vaadin.flow.data.provider.hierarchy.TreeDataProvider;
 import com.vaadin.flow.data.renderer.LitRenderer;
 import com.vaadin.flow.dom.ElementEffect;
+import com.vaadin.flow.function.SerializableBiConsumer;
 import com.vaadin.flow.function.SerializableConsumer;
 import com.vaadin.flow.internal.JacksonUtils;
 import com.vaadin.flow.shared.Registration;
@@ -80,6 +83,7 @@ import com.vaadin.flow.signals.local.ListSignal;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Gantt is a component that shows Gantt chart which is by definition
@@ -90,11 +94,11 @@ import tools.jackson.databind.node.ArrayNode;
  * which has Hour, Day, Week, Month and Year resolutions. Resolution, date range, language
  * and timezone can be changed with the public API.
  * <p>
- * Gantt component uses 'tltv-gantt-element' and 'tltv'timeline.element' web
+ * Gantt component uses 'tltv-gantt-element' and 'tltv-timeline-element' web
  * components.
  */
 @Tag("gantt-element")
-@NpmPackage(value = "tltv-gantt-element", version = "1.1.5")
+@NpmPackage(value = "tltv-gantt-element", version = "1.1.6")
 @NpmPackage(value = "tltv-timeline-element", version = "1.1.5")
 @JsModule("tltv-gantt-element")
 @JsModule("./gantt-caption-grid.js")
@@ -103,6 +107,19 @@ import tools.jackson.databind.node.ArrayNode;
 public class Gantt extends Component implements HasSize {
 
 	private static final String STEP_CAPTION_OVERFLOW_ATTRIBUTE = "step-caption-overflow";
+
+	/**
+	 * Called by the context menu when it's about to open. Returns the target
+	 * without its step element, which can't be sent to the server. The point is in
+	 * the detail of Vaadin's own event, and in the event itself for others (see
+	 * {@link ContextMenu#setOpenOnClick(boolean)}).
+	 */
+	private static final String CONTEXT_MENU_DETAIL_JS = """
+			this.getContextMenuBeforeOpenDetail = e => {
+				const { index = null, rowUid = null, uid = null, date = null } =
+					this.getTargetAt(e.detail?.x ?? e.clientX, e.detail?.y ?? e.clientY) ?? {};
+				return { index, rowUid, uid, date };
+			};""";
 
 	private Grid<Step> captionGrid;
 	private Registration captionGridDataChangeListener;
@@ -127,7 +144,10 @@ public class Gantt extends Component implements HasSize {
 	public Gantt() {
 		setupDefaults();
 		// a function can't be a synchronized property, so set it again on every attach
-		addAttachListener(event -> applySnapFunction());
+		addAttachListener(event -> {
+			applySnapFunction();
+			getElement().executeJs(CONTEXT_MENU_DETAIL_JS);
+		});
 		// let server handle DOM updates for moves between rows
 		getElement().setProperty("posponedMoveDOMChanges", true);
 		addListener(StepMoveEvent.class, event -> {
@@ -1439,6 +1459,44 @@ public class Gantt extends Component implements HasSize {
     	getElement().callJsFunction("updateSize");
     }
     
+	/**
+	 * Adds dynamic context menu for the background and the steps. It opens with the
+	 * secondary mouse button or a long touch. Builder is responsible for rebuilding
+	 * the context menu items for the given target each time before the menu opens.
+	 * <p>
+	 * Sub steps, and steps, with a context menu of their own (see
+	 * {@link StepElement#addContextMenu}) open that instead.
+	 *
+	 * @param builder Context menu builder with {@link ContextMenu} instance to
+	 *                build and the target where it was opened. Not null.
+	 * @return the added context menu
+	 */
+	public ContextMenu addContextMenu(SerializableBiConsumer<ContextMenu, GanttTarget> builder) {
+		Objects.requireNonNull(builder, "builder must not be null");
+		ContextMenu contextMenu = new ContextMenu() {
+			@Override
+			protected boolean onBeforeOpenMenu(ObjectNode eventDetail) {
+				builder.accept(this, toGanttTarget(eventDetail));
+				GanttUtil.renderContextMenuItems(this);
+				return super.onBeforeOpenMenu(eventDetail);
+			}
+		};
+		contextMenu.setTarget(this);
+		return contextMenu;
+	}
+
+	private static GanttTarget toGanttTarget(JsonNode detail) {
+		JsonNode index = detail.path("index");
+		String date = textOrNull(detail, "date");
+		return new GanttTarget(index.isNumber() ? index.asInt() : null, textOrNull(detail, "rowUid"),
+				textOrNull(detail, "uid"), date != null ? GanttUtil.parseLocalDateTime(date) : null);
+	}
+
+	private static String textOrNull(JsonNode data, String key) {
+		JsonNode value = data.path(key);
+		return value.isString() ? value.asString() : null;
+	}
+
 	public Registration addGanttClickListener(ComponentEventListener<GanttClickEvent> listener) {
 		return addListener(GanttClickEvent.class, listener);
 	}

@@ -20,6 +20,17 @@ public class StepMoveEvent extends ComponentEvent<Gantt> {
 	private final LocalDateTime start;
 	private final LocalDateTime end;
 	
+	/**
+	 * Creates an event without a new parent decided by the client, see
+	 * {@link #isNewParentDecided()}.
+	 */
+	// Flow ignores this constructor for DOM events because its parameters have
+	// no @EventData. Don't annotate them: Flow fails with more than one
+	// constructor annotated with @EventData.
+	public StepMoveEvent(Gantt source, boolean fromClient, String uid, String newUid, String start, String end) {
+		this(source, fromClient, uid, newUid, start, end, false, null);
+	}
+
 	public StepMoveEvent(Gantt source, boolean fromClient, 
 			@EventData("event.detail.uid") String uid,
 			@EventData("event.detail.newUid") String newUid,

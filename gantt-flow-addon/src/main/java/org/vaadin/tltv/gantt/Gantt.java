@@ -94,7 +94,7 @@ import tools.jackson.databind.node.ArrayNode;
  * components.
  */
 @Tag("gantt-element")
-@NpmPackage(value = "tltv-gantt-element", version = "1.1.4")
+@NpmPackage(value = "tltv-gantt-element", version = "1.1.5")
 @NpmPackage(value = "tltv-timeline-element", version = "1.1.5")
 @JsModule("tltv-gantt-element")
 @JsModule("./gantt-caption-grid.js")
@@ -115,6 +115,9 @@ public class Gantt extends Component implements HasSize {
 	private final Map<String, StepElement> preCachedStepElements = new HashMap<>();
 	private final Map<String, Registration> stepElementBindings = new HashMap<>();
 	private boolean extendOwnerStepOnly;
+	/* Parent decided by the client for the step being moved by the user (null uid for root), see handleTreeDataMove. */
+	private boolean clientDecidedParent;
+	private String clientDecidedParentUid;
 	private String snapFunction;
 
 	/**
@@ -134,7 +137,14 @@ public class Gantt extends Component implements HasSize {
 			movedStep.setStartDate(event.getStart());
 			movedStep.setEndDate(event.getEnd());
 			getStepElement(movedStep.getUid()).getElement().executeJs("this.style.pointerEvents = 'auto'");
-			moveStep(indexOf(event.getNewUid()), movedStep, true);
+			clientDecidedParent = event.isNewParentDecided();
+			clientDecidedParentUid = event.getNewParentUid();
+			try {
+				moveStep(indexOf(event.getNewUid()), movedStep, true);
+			} finally {
+				clientDecidedParent = false;
+				clientDecidedParentUid = null;
+			}
 			if (!movedStep.isSubstep()) {
 				// client keeps sub steps in place relative to the moved owner
 				updateSubStepsByMovedOwner(movedStep.getUid(), previousStartDate);
@@ -159,7 +169,55 @@ public class Gantt extends Component implements HasSize {
 		var cached = preCachedStepElements.remove(step.getUid());
 		var element = cached != null ? cached : new StepElement(step);
 		element.refresh();
+		updateParentUid(element);
 		return element;
+	}
+
+	/**
+	 * Sets the parent step's uid, so that the step's child rows are dragged with
+	 * it. The parent comes from the caption TreeGrid's hierarchy when it's used,
+	 * otherwise from {@link Step#getParent()}. A parent that is not in the Gantt
+	 * is left out.
+	 */
+	private void updateParentUid(StepElement stepElement) {
+		if (stepElement.getModel().isSubstep()) {
+			return;
+		}
+		Step parent = getParent((Step) stepElement.getModel());
+		stepElement.setParentUid(parent != null && contains(parent) ? parent.getUid() : null);
+	}
+
+	private void updateParentUids() {
+		var treeGrid = getCaptionTreeGrid();
+		if (treeGrid != null) {
+			// also the child steps of collapsed rows, which are not in the Gantt
+			syncParentsRecursively(treeGrid.getTreeData(), treeGrid.getTreeData().getRootItems(), null, false);
+		}
+		getStepElements().forEach(this::updateParentUid);
+	}
+
+	/*
+	 * Sets Step#getParent() by the tree data, or null for all steps when
+	 * clearing. Parents are updated before their children, so the old parents of
+	 * the ancestors don't fail the cycle check.
+	 */
+	private void syncParentsRecursively(TreeData<Step> treeData, List<Step> steps, Step parent, boolean clear) {
+		for (Step step : steps) {
+			step.setParent(parent);
+			syncParentsRecursively(treeData, treeData.getChildren(step), clear ? null : step, clear);
+		}
+	}
+
+	/*
+	 * Parent of the step in the caption TreeGrid's hierarchy when it's used,
+	 * otherwise Step#getParent().
+	 */
+	private Step getParent(Step step) {
+		var treeGrid = getCaptionTreeGrid();
+		if (treeGrid != null) {
+			return treeGrid.getTreeData().contains(step) ? treeGrid.getTreeData().getParent(step) : null;
+		}
+		return step.getParent();
 	}
 
 	/**
@@ -406,6 +464,25 @@ public class Gantt extends Component implements HasSize {
 		return getElement().getProperty("currentTimeVisible", false);
 	}
 
+	/**
+	 * Set whether lines show the tree of steps (see {@link Step#getParent()}):
+	 * lines run from each parent step to its child rows right below it. Maps to the web component's
+	 * <code>hierarchyLinesVisible</code> property. Default is <code>false</code>.
+	 *
+	 * @param visible <code>true</code> to show the hierarchy lines
+	 */
+	public void setHierarchyLinesVisible(boolean visible) {
+		getElement().setProperty("hierarchyLinesVisible", visible);
+	}
+
+	/**
+	 * Get boolean value of the web component's <code>hierarchyLinesVisible</code>
+	 * property. Default is <code>false</code>.
+	 */
+	public boolean isHierarchyLinesVisible() {
+		return getElement().getProperty("hierarchyLinesVisible", false);
+	}
+
 	public void setMovableSteps(boolean enabled) {
 		getElement().setProperty("movableSteps", enabled);
 	}
@@ -445,6 +522,24 @@ public class Gantt extends Component implements HasSize {
 	 */
 	public boolean isMovableStepsBetweenRows() {
 		return getElement().getProperty("movableStepsBetweenRows", true); 
+	}
+
+	/**
+	 * Set whether the other rows make room for a step while it's dragged to
+	 * another row, showing the order after the drop. The new parent of the step
+	 * (see {@link Step#getParent()}) is then shown while dragging and decided by
+	 * the client. Default is <code>false</code>.
+	 */
+	public void setLiveRowReordering(boolean enabled) {
+		getElement().setProperty("liveRowReordering", enabled);
+	}
+
+	/**
+	 * Get boolean value of the web component's <code>liveRowReordering</code>
+	 * property. Default is <code>false</code>.
+	 */
+	public boolean isLiveRowReordering() {
+		return getElement().getProperty("liveRowReordering", false);
 	}
 
 	/**
@@ -723,14 +818,91 @@ public class Gantt extends Component implements HasSize {
 					reset();
 					return;
 				}
+			} else if (fromClient) {
+				if (moveBranchByParents(targetStepUid, moveStep)) {
+					fireDataChangeEvent(DataEvent.STEP_MOVE, Stream.of(moveStep));
+				}
+				return;
 			}
-
 			doMoveStep(fromIndex, targetStepUid, moveStep);
+
 			if(fromClient) {
         		fireDataChangeEvent(DataEvent.STEP_MOVE, Stream.of(moveStep));
 			}
         }
     }
+
+	/*
+	 * Moves the step moved by the user with its branch, the rows right below it
+	 * that are its descendants by Step#getParent(), like the client does without
+	 * a caption TreeGrid. The parent decided by the client is set to the step.
+	 * Returns false if the step was not moved.
+	 */
+	private boolean moveBranchByParents(String targetStepUid, Step moveStep) {
+		List<Step> branch = getBranchByParents(moveStep);
+		if (branch.contains(getStep(targetStepUid))) {
+			// reset to old position
+			reset();
+			return false;
+		}
+		doMoveStep(indexOf(moveStep), targetStepUid, moveStep);
+		Step previous = moveStep;
+		for (Step child : branch) {
+			int from = indexOf(child);
+			int after = indexOf(previous);
+			int to = from < after ? after : after + 1;
+			if (from != to) {
+				stepsSignal.moveTo(stepsSignal.peek().get(from), to);
+			}
+			previous = child;
+		}
+		applyClientDecidedParent(moveStep);
+		updateParentUids();
+		if (!branch.isEmpty()) {
+			// TODO without batch update support for ListSignal, reset can't be removed
+			reset();
+		}
+		return true;
+	}
+
+	/*
+	 * Rows right below the step that are its descendants by Step#getParent(), in
+	 * row order.
+	 */
+	private List<Step> getBranchByParents(Step step) {
+		List<Step> steps = getStepsList();
+		List<Step> branch = new ArrayList<>();
+		Set<Step> branchSteps = new HashSet<>(List.of(step));
+		for (int i = steps.indexOf(step) + 1; i < steps.size(); i++) {
+			Step row = steps.get(i);
+			if (!branchSteps.contains(row.getParent())) {
+				break;
+			}
+			branch.add(row);
+			branchSteps.add(row);
+		}
+		return branch;
+	}
+
+	/*
+	 * Sets the parent decided by the client to the step moved by the user, when
+	 * it's a root (null uid) or a step in the Gantt outside the step's subtree.
+	 */
+	private void applyClientDecidedParent(Step step) {
+		if (!clientDecidedParent) {
+			return;
+		}
+		Step parent = clientDecidedParentUid == null ? null : getStep(clientDecidedParentUid);
+		if (clientDecidedParentUid != null && parent == null) {
+			return;
+		}
+		for (Step ancestor = parent; ancestor != null; ancestor = ancestor.getParent()) {
+			if (ancestor.equals(step)) {
+				return;
+			}
+		}
+		step.setParent(parent);
+	}
 
 	private void doMoveStep(int fromIndex, String targetStepUid, Step moveStep) {
 		if (!targetStepUid.equals(moveStep.getUid())) {
@@ -1238,6 +1410,7 @@ public class Gantt extends Component implements HasSize {
 		var stepElement = getStepElement(uid);
 		if (stepElement != null) {
 			stepElement.refresh();
+			updateParentUid(stepElement);
 		}
 	}
     
@@ -1339,6 +1512,7 @@ public class Gantt extends Component implements HasSize {
 	 */
 	public TreeGrid<Step> buildCaptionTreeGrid(String header) {
 		removeCaptionGrid();
+		TreeData<Step> treeData = buildTreeDataByParents();
 		var grid = new TreeGrid<Step>();
 		this.captionGrid = grid;
 		grid.getStyle().set("--gantt-caption-grid-row-height", "30px");
@@ -1350,13 +1524,15 @@ public class Gantt extends Component implements HasSize {
 				refreshForHorizontalScrollbar();
 			}
 		});
-		TreeData<Step> treeData = new TreeData<>();
-		treeData.addRootItems(getStepsList());
 		var dataProvider = new TreeDataProvider<>(treeData,
 				HierarchicalDataProvider.HierarchyFormat.FLATTENED);
 		grid.setDataProvider(dataProvider);
+		// all steps are shown, so expand the parents before listening to expands
+		grid.expand(getStepsList().stream().filter(step -> !treeData.getChildren(step).isEmpty()).toList());
+		updateParentUids();
 		captionTreeGridExpandListener = grid.addExpandListener(event -> {
 			addChildStepRecursively(grid, event.getItems(), new AtomicInteger(), false);
+			updateParentUids();
 		});
 		captionTreeGridCollapseListener = grid.addCollapseListener(event -> {
 			removeChildStepRecursively(grid, event.getItems());
@@ -1379,6 +1555,7 @@ public class Gantt extends Component implements HasSize {
 					break;
 			}
 			grid.getDataProvider().refreshAll();
+			updateParentUids();
 			refreshForHorizontalScrollbar();
 		});
 		registerCaptionGridScrollElement(grid);
@@ -1386,6 +1563,34 @@ public class Gantt extends Component implements HasSize {
 		return grid;
 	}
 	
+	/*
+	 * Tree data of the steps by Step#getParent(). A parent must be an earlier step
+	 * in the Gantt, otherwise the step is a root. Steps are reordered to the
+	 * order of the tree when needed.
+	 */
+	private TreeData<Step> buildTreeDataByParents() {
+		TreeData<Step> treeData = new TreeData<>();
+		for (Step step : getStepsList()) {
+			Step parent = step.getParent();
+			treeData.addItem(parent != null && treeData.contains(parent) ? parent : null, step);
+		}
+		List<Step> treeOrder = new ArrayList<>();
+		addFlatTreeOrder(treeData, treeData.getRootItems(), treeOrder);
+		if (!treeOrder.equals(getStepsList())) {
+			getStepElements().forEach(step -> preCachedStepElements.put(step.getUid(), step));
+			stepsSignal.clear();
+			treeOrder.forEach(stepsSignal::insertLast);
+		}
+		return treeData;
+	}
+
+	private void addFlatTreeOrder(TreeData<Step> treeData, List<Step> steps, List<Step> order) {
+		for (Step step : steps) {
+			order.add(step);
+			addFlatTreeOrder(treeData, treeData.getChildren(step), order);
+		}
+	}
+
 	protected void handleTreeDataAdd(TreeData<Step> treeData, Step step) {
 		treeData.addRootItems(step);
 		int flatSiblingIndex = indexOf(step) - 1;
@@ -1409,13 +1614,21 @@ public class Gantt extends Component implements HasSize {
 		int index = indexOf(step);
 		Step prevNewSibling = null;
 		Step nextNewSibling = null;
-		if (index > 0) {
+		if (isClientDecidedParentValid(treeData, step)) {
+			newParent = clientDecidedParentUid == null ? null : getStep(clientDecidedParentUid);
+			treeData.setParent(step, newParent);
+			treeData.moveAfterSibling(step, findPreviousSibling(treeData, index, newParent));
+		} else if (index > 0) {
 			List<Step> oldFlatSubTree = getFlatSubTreeRecursively(treeData, step);
 			var stepList = getStepsList();
 			prevNewSibling = stepList.get(index - 1);
 			nextNewSibling = (stepList.size() > (index + 1)) ? getStepsList().get(index + 1) : null;
 			if (!oldFlatSubTree.contains(prevNewSibling)) {
-				if (Objects.equals(prevNewSibling, oldParent)) {
+				if (nextNewSibling == null) {
+					// moved to the bottom: last root step
+					prevNewSibling = treeData.getRootItems().stream().filter(root -> !root.equals(step))
+							.reduce((first, second) -> second).orElse(null);
+				} else if (Objects.equals(prevNewSibling, oldParent)) {
 					newParent = prevNewSibling;
 					prevNewSibling = null;
 				} else if (prevNewSibling != null && nextNewSibling != null
@@ -1443,6 +1656,40 @@ public class Gantt extends Component implements HasSize {
 			// state tree changes are messed up now. DOM is correct. Need to reset it all.
 			reset();
 		}
+	}
+
+	/*
+	 * True when the client decided the parent of the step moved by the user,
+	 * and the parent is a root (null uid) or a step outside the step's subtree.
+	 */
+	private boolean isClientDecidedParentValid(TreeData<Step> treeData, Step step) {
+		if (!clientDecidedParent) {
+			return false;
+		}
+		if (clientDecidedParentUid == null) {
+			return true;
+		}
+		Step parent = getStep(clientDecidedParentUid);
+		return parent != null && !parent.equals(step) && treeData.contains(parent)
+				&& !getFlatSubTreeRecursively(treeData, step).contains(parent);
+	}
+
+	/*
+	 * Last step before the given index in the flat order with the given parent,
+	 * or null if the step at the index is the parent's first child.
+	 */
+	private Step findPreviousSibling(TreeData<Step> treeData, int index, Step parent) {
+		var stepList = getStepsList();
+		for (int i = index - 1; i >= 0; i--) {
+			Step candidate = stepList.get(i);
+			if (candidate.equals(parent)) {
+				return null;
+			}
+			if (Objects.equals(parent, treeData.getParent(candidate))) {
+				return candidate;
+			}
+		}
+		return null;
 	}
 
 	private void reset() {
@@ -1543,7 +1790,8 @@ public class Gantt extends Component implements HasSize {
 	 */
 	private int moveChildStepRecursively(int toIndex, TreeGrid<Step> grid, Step step) {
 		var dataProvider = grid.getDataProvider();
-		if (dataProvider.hasChildren(step)) {
+		// children of a collapsed step are not shown as steps
+		if (dataProvider.hasChildren(step) && grid.isExpanded(step)) {
 			int index = 1;
 			for (Step child : grid.getTreeData().getChildren(step)) {
 				int targetIndex = toIndex < indexOf(child) ? toIndex + index : toIndex;
@@ -1558,8 +1806,9 @@ public class Gantt extends Component implements HasSize {
 
 	/**
 	 * Remove caption {@link Grid} instance if it exists. Grid will not be kept in
-	 * sync with the Gantt after calling this. This does not detach component from
-	 * the layout. Synchronized Grid can be created with
+	 * sync with the Gantt after calling this. Steps of a caption {@link TreeGrid}
+	 * become a flat list, with no parent in {@link Step#getParent()}. This does
+	 * not detach component from the layout. Synchronized Grid can be created with
 	 * {@link #buildCaptionGrid(String)} or {@link #buildCaptionTreeGrid(String)}.
 	 */
 	public void removeCaptionGrid() {
@@ -1571,10 +1820,14 @@ public class Gantt extends Component implements HasSize {
 				captionTreeGridCollapseListener.remove();
 				captionTreeGridExpandListener = null;
 				captionTreeGridCollapseListener = null;
+				// steps become a flat list without the tree grid's hierarchy
+				var treeData = getCaptionTreeGrid().getTreeData();
+				syncParentsRecursively(treeData, treeData.getRootItems(), null, true);
 			}
 			getElement().executeJs("window.Vaadin.Flow.tltvGanttCaptionGrid.unregister(this)");
 			getElement().executeJs("this.alwaysShowHorizontalScrollbar = false;");
 			captionGrid = null;
+			updateParentUids();
 		}
 	}
 	

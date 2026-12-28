@@ -2,6 +2,7 @@ package org.vaadin.tltv.gantt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.vaadin.tltv.gantt.TestSteps.step;
@@ -162,6 +163,28 @@ class GanttEventsTest extends AttachedGanttTestBase {
         assertEquals(LocalDateTime.of(2026, 1, 2, 17, 0), event.getEnd());
         assertTrue(event.isFromClient());
         assertSame(gantt, event.getSource());
+    }
+
+    @Test
+    void moveEventWithoutNewParentData() {
+        StepMoveEvent event = new StepMoveEvent(gantt, false, "a", "c", "2026-01-02T08:00:00",
+                "2026-01-02T17:00:00");
+
+        assertEquals("c", event.getNewUid());
+        assertEquals(LocalDateTime.of(2026, 1, 2, 8, 0), event.getStart());
+        assertFalse(event.isNewParentDecided());
+        assertNull(event.getNewParentUid());
+    }
+
+    @Test
+    void moveListenerReceivesNewParentDecidedByClient() {
+        List<StepMoveEvent> events = new ArrayList<>();
+        gantt.addStepMoveListener(events::add);
+
+        tester.moveStep("a", "c", "b", "2026-01-02T08:00:00", "2026-01-02T17:00:00");
+
+        assertTrue(events.get(0).isNewParentDecided());
+        assertEquals("b", events.get(0).getNewParentUid());
     }
 
     @Test

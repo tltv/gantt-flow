@@ -41,10 +41,12 @@ class GanttPropertiesTest {
         assertTrue(gantt.isYearRowVisible());
         assertTrue(gantt.isMonthRowVisible());
         assertFalse(gantt.isCurrentTimeVisible());
+        assertFalse(gantt.isHierarchyLinesVisible());
         assertTrue(gantt.isMovableSteps());
         assertTrue(gantt.isResizableSteps());
         assertTrue(gantt.isMovableStepsBetweenRows());
         assertFalse(gantt.isSnapToResolution());
+        assertFalse(gantt.isLiveRowReordering());
         assertEquals(Duration.ZERO, gantt.getSnapOffset());
         assertNull(gantt.getSnapFunction());
         assertTrue(gantt.isStepCaptionOverflow());
@@ -191,6 +193,8 @@ class GanttPropertiesTest {
                         (Predicate<Gantt>) Gantt::isMonthRowVisible),
                 Arguments.of("currentTimeVisible", (BooleanSetter) Gantt::setCurrentTimeVisible,
                         (Predicate<Gantt>) Gantt::isCurrentTimeVisible),
+                Arguments.of("hierarchyLinesVisible", (BooleanSetter) Gantt::setHierarchyLinesVisible,
+                        (Predicate<Gantt>) Gantt::isHierarchyLinesVisible),
                 Arguments.of("movableSteps", (BooleanSetter) Gantt::setMovableSteps,
                         (Predicate<Gantt>) Gantt::isMovableSteps),
                 Arguments.of("resizableSteps", (BooleanSetter) Gantt::setResizableSteps,
@@ -198,7 +202,9 @@ class GanttPropertiesTest {
                 Arguments.of("movableStepsBetweenRows", (BooleanSetter) Gantt::setMovableStepsBetweenRows,
                         (Predicate<Gantt>) Gantt::isMovableStepsBetweenRows),
                 Arguments.of("snapToResolution", (BooleanSetter) Gantt::setSnapToResolution,
-                        (Predicate<Gantt>) Gantt::isSnapToResolution));
+                        (Predicate<Gantt>) Gantt::isSnapToResolution),
+                Arguments.of("liveRowReordering", (BooleanSetter) Gantt::setLiveRowReordering,
+                        (Predicate<Gantt>) Gantt::isLiveRowReordering));
     }
 
     @ParameterizedTest(name = "{0}")

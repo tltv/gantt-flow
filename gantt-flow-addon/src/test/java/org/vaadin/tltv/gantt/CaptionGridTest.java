@@ -358,6 +358,40 @@ class CaptionGridTest extends AttachedGanttTestBase {
         }
 
         @Test
+        void childStepElementsGetParentUid() {
+            Step a1 = step("a1");
+            addChildren(a, a1);
+            addChildren(a1, step("a1x"));
+            tester.expand(0);
+            tester.expand(1);
+
+            assertNull(gantt.getStepElement("a").getParentUid());
+            assertEquals("a", gantt.getStepElement("a1").getParentUid());
+            assertEquals("a1", gantt.getStepElement("a1x").getParentUid());
+        }
+
+        @Test
+        void stepAddedAfterExpandedParentGetsParentUid() {
+            addChildren(a, step("a1"));
+            tester.expand(0);
+            Step d = step("d");
+
+            gantt.addStep(1, d);
+
+            assertEquals("a", gantt.getStepElement("d").getParentUid());
+        }
+
+        @Test
+        void removeCaptionGridClearsParentUid() {
+            addChildren(a, step("a1"));
+            tester.expand(0);
+
+            gantt.removeCaptionGrid();
+
+            assertNull(gantt.getStepElement("a1").getParentUid());
+        }
+
+        @Test
         void removedTreeGridNoLongerChangesSteps() {
             addChildren(a, step("a1"));
             gantt.removeCaptionGrid();
@@ -439,6 +473,14 @@ class CaptionGridTest extends AttachedGanttTestBase {
         }
 
         /**
+         * Simulates the user dragging the step with live row reordering: the
+         * client decides the new parent, null for a root step.
+         */
+        private void moveByUser(String uid, String newUid, String newParentUid) {
+            ganttTester.moveStep(uid, newUid, newParentUid, "2026-01-02T08:00:00", "2026-01-02T17:00:00");
+        }
+
+        /**
          * Declares that the step has a new parent after the move. Call before
          * {@link #expectedFlatOrder(String...)}. A null parent means a root step.
          */
@@ -459,6 +501,8 @@ class CaptionGridTest extends AttachedGanttTestBase {
             for (String uid : expected) {
                 Step parent = grid.getTreeData().getParent(steps.get(uid));
                 assertEquals(expectedParents.get(uid), parent == null ? null : parent.getUid(), "parent of " + uid);
+                assertEquals(expectedParents.get(uid), gantt.getStepElement(uid).getParentUid(),
+                        "parentuid of " + uid);
             }
         }
 
@@ -594,6 +638,105 @@ class CaptionGridTest extends AttachedGanttTestBase {
             moveByUser("a", "c1");
             expectNewParent("a", "c");
             expectedFlatOrder("b", "c", "c1", "a", "a1", "a2", "c2", "d");
+        }
+
+        @Test
+        void expandedParentMovedBelowLastBranchBecomesLastRoot() {
+            startWithTree("a", "a1", "a1x", "b", "c", "c1", "c1x");
+            moveByUser("a", "c1x");
+            expectedFlatOrder("b", "c", "c1", "c1x", "a", "a1", "a1x");
+        }
+
+        @Test
+        void childMovedBelowLastBranchBecomesLastRoot() {
+            startWithTree("a", "a1", "a2", "b", "c", "c1");
+            moveByUser("a1", "c1");
+            expectNewParent("a1", null);
+            expectedFlatOrder("a", "a2", "b", "c", "c1", "a1");
+        }
+
+        @Test
+        void lastBranchMovedFirstAndBackToBottom() {
+            startWithTree("a", "a1", "b", "c", "c1", "c1x");
+            moveByUser("c", "a");
+            expectedFlatOrder("c", "c1", "c1x", "a", "a1", "b");
+            moveByUser("c", "b");
+            expectedFlatOrder("a", "a1", "b", "c", "c1", "c1x");
+        }
+
+        @Test
+        void parentWithCollapsedChildMovedDown() {
+            startWithTree("a", "a1", "a1x", "a2", "b", "c");
+            grid.collapse(steps.get("a1"));
+            expectedFlatOrder("a", "a1", "a2", "b", "c");
+            moveByUser("a", "b");
+            expectedFlatOrder("b", "a", "a1", "a2", "c");
+        }
+
+        @Test
+        void parentWithCollapsedChildMovedUp() {
+            startWithTree("a", "b", "b1", "b1x", "b2", "c");
+            grid.collapse(steps.get("b1"));
+            moveByUser("b", "a");
+            expectedFlatOrder("b", "b1", "b2", "a", "c");
+        }
+
+        @Test
+        void parentWithCollapsedChildMovedWithClientDecidedParent() {
+            startWithTree("a", "a1", "a1x", "a2", "b", "c");
+            grid.collapse(steps.get("a1"));
+            moveByUser("a", "c", null);
+            expectedFlatOrder("b", "c", "a", "a1", "a2");
+        }
+
+        @Test
+        void parentWithCollapsedChildKeepsChildCollapsedAfterMove() {
+            startWithTree("a", "a1", "a1x", "a2", "b");
+            grid.collapse(steps.get("a1"));
+            moveByUser("a", "b");
+            assertFalse(grid.isExpanded(steps.get("a1")));
+            tester.expand(2);
+            expectedFlatOrder("b", "a", "a1", "a1x", "a2");
+        }
+
+        // parent decided by the client (live row reordering)
+
+        @Test
+        void clientDecidedParentMakesRootFirstChild() {
+            startWithTree("a", "a1", "a2", "b", "c");
+            moveByUser("b", "a1", "a");
+            expectNewParent("b", "a");
+            expectedFlatOrder("a", "b", "a1", "a2", "c");
+        }
+
+        @Test
+        void clientDecidedParentMakesStepLastChild() {
+            startWithTree("a", "a1", "a2", "b", "c");
+            moveByUser("c", "b", "a");
+            expectNewParent("c", "a");
+            expectedFlatOrder("a", "a1", "a2", "c", "b");
+        }
+
+        @Test
+        void clientDecidedRootMovesBranchOutOfParent() {
+            startWithTree("a", "a1", "a1x", "b", "c", "c1");
+            moveByUser("a1", "c1", null);
+            expectNewParent("a1", null);
+            expectedFlatOrder("a", "b", "c", "c1", "a1", "a1x");
+        }
+
+        @Test
+        void clientDecidedParentKeepsParentAmongSiblings() {
+            startWithTree("a", "a1", "a2", "a3", "b");
+            moveByUser("a3", "a1", "a");
+            expectedFlatOrder("a", "a3", "a1", "a2", "b");
+        }
+
+        @Test
+        void clientDecidedParentInOwnSubTreeFallsBackToRules() {
+            startWithTree("a", "a1", "a2", "b", "c");
+            moveByUser("a", "b", "a1");
+            expectedFlatOrder("b", "a", "a1", "a2", "c");
         }
 
         @Test

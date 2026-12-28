@@ -29,6 +29,22 @@ public class GanttTester extends ComponentTester<Gantt> {
         fireDomEvent("ganttStepMove", data);
     }
 
+    /**
+     * Simulates the user dragging a step to another row with live row
+     * reordering: the client decides the new parent (null for a root step).
+     */
+    public void moveStep(String uid, String newUid, String newParentUid, String start, String end) {
+        ensureComponentIsUsable();
+        ObjectNode data = JacksonUtils.createObjectNode();
+        data.put("event.detail.uid", uid);
+        data.put("event.detail.newUid", newUid);
+        data.put("'newParentUid' in event.detail", true);
+        data.put("event.detail.newParentUid", newParentUid);
+        data.put("event.detail.start", start);
+        data.put("event.detail.end", end);
+        fireDomEvent("ganttStepMove", data);
+    }
+
     /** Simulates the user resizing a step or sub step. */
     public void resizeStep(String uid, String start, String end) {
         ensureComponentIsUsable();

@@ -168,6 +168,24 @@ class GanttEventsTest extends AttachedGanttTestBase {
     }
 
     @Test
+    void ganttClickEventWithoutRowUid() {
+        GanttClickEvent event = new GanttClickEvent(gantt, false, 1, "2026-01-02T08:00:00", 2);
+
+        assertEquals(1, event.getIndex());
+        assertEquals(LocalDateTime.of(2026, 1, 2, 8, 0), event.getDate());
+        assertEquals(2, event.getButton());
+        assertNull(event.getRowUid());
+    }
+
+    @Test
+    void stepClickEventWithoutDate() {
+        StepClickEvent event = new StepClickEvent(gantt, false, "a");
+
+        assertEquals("a", event.getAnyStep().getUid());
+        assertNull(event.getDate());
+    }
+
+    @Test
     void moveEventWithoutNewParentData() {
         StepMoveEvent event = new StepMoveEvent(gantt, false, "a", "c", "2026-01-02T08:00:00",
                 "2026-01-02T17:00:00");

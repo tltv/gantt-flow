@@ -1,23 +1,40 @@
-/*
- * Timeline colors. Light values are the element defaults, dark values are
- * derived from the Aura dark background color, or from the Lumo dark base
- * color when Aura is not used.
- */
 html {
-    --demo-dark-background: var(--aura-background-color-dark, #233348);
-    --timeline-row-background: light-dark(#d0d0d0, color-mix(in srgb, var(--demo-dark-background), black 50%));
-    --timeline-col-background-color: light-dark(#ddd, color-mix(in srgb, var(--demo-dark-background), black 50%));
-    --timeline-col-weekend: light-dark(#ccc, color-mix(in srgb, var(--demo-dark-background), black 30%));
-    --timeline-row-even-background: light-dark(#ddd, color-mix(in srgb, var(--demo-dark-background), black 10%));
-    --timeline-col-even-background-color: light-dark(#ccc, color-mix(in srgb, var(--demo-dark-background), black 10%));
-    --timeline-col-current: light-dark(#ffe082, #d9b44a);
-    --timeline-col-current-color: light-dark(currentColor, rgba(0, 0, 0, 0.87));
+    --demo-line-color: light-dark(rgba(20, 40, 80, 0.1), rgba(255, 255, 255, 0.08));
+    --demo-surface-color: light-dark(#fff, rgba(255, 255, 255, 0.02));
+    --demo-step-radius: 6px;
+}
+
+/* Timeline: flat header, only weekends and the current day stand out. */
+html {
+    --timeline-row-background: transparent;
+    --timeline-row-even-background: transparent;
+    --timeline-col-background-color: transparent;
+    --timeline-col-even-background-color: transparent;
+    --timeline-col-weekend: light-dark(rgba(20, 40, 80, 0.07), rgba(255, 255, 255, 0.07));
+    --timeline-col-current: light-dark(rgba(31, 98, 214, 0.18), rgba(110, 168, 255, 0.28));
+    --timeline-row-height: 22px;
+    --timeline-row-font-size: 12px;
+    --timeline-col-font-size: 12px;
 }
 
 gantt-element {
-    /* Same color as the caption grid row borders */
-    --grid-line-color: var(--vaadin-border-color-secondary);
-    --timeline-border-color: light-dark(#a9a9a9, var(--vaadin-border-color-secondary));
+    --grid-line-color: var(--demo-line-color);
+    --timeline-border-color: var(--demo-line-color);
+}
+
+/* One frame around the caption grid and the gantt. */
+#scroll-wrapper {
+    box-sizing: border-box;
+    overflow: hidden;
+    border: 1px solid var(--demo-line-color);
+    border-radius: 10px;
+    background: var(--demo-surface-color);
+}
+
+#scroll-wrapper > vaadin-grid.gantt-caption-grid {
+    border: 0;
+    border-inline-end: 1px solid var(--demo-line-color);
+    border-radius: 0;
 }
 
 /*
@@ -43,7 +60,40 @@ html {
     --demo-step-color-olive: light-dark(#dcd9a3, #5e5a26);
 }
 
+gantt-step-element {
+    border-radius: var(--demo-step-radius);
+    box-shadow: none;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+gantt-step-element::part(step-label) {
+    margin: 4px 8px;
+}
+
 gantt-element > gantt-step-element {
     margin-top: 5px;
     margin-bottom: 5px;
+}
+
+/* Sub-steps form one bar: only its ends are rounded. */
+gantt-step-element gantt-step-element {
+    border-radius: 0;
+    box-shadow: inset -1px 0 var(--demo-line-color);
+}
+
+gantt-step-element gantt-step-element:first-of-type {
+    border-start-start-radius: var(--demo-step-radius);
+    border-end-start-radius: var(--demo-step-radius);
+}
+
+gantt-step-element gantt-step-element:last-of-type {
+    border-start-end-radius: var(--demo-step-radius);
+    border-end-end-radius: var(--demo-step-radius);
+}
+
+gantt-step-element vaadin-progress-bar {
+    height: 4px;
+    overflow: hidden;
+    border-radius: 0 0 var(--demo-step-radius) var(--demo-step-radius);
 }

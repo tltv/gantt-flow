@@ -73,19 +73,16 @@ public class GanttDemoView extends VerticalLayout {
 	private SizeOption size = SizeOption.FULL_WIDTH;
 	private int stepCounter;
 
-	private boolean addTreeData = true;
-
 	private Registration themeStyleSheet;
 	private Registration demoStyleSheet;
 
 	public GanttDemoView() {
 		setWidthFull();
-		setPadding(false);
 		applyTheme(getSelectedTheme());
 
 		gantt = createGantt();
-		gantt.setWidth("70%");
-		buildCaptionGrid();
+		gantt.setWidth("80%");
+		buildCaptionTreeGrid();
 				
 		Div controlPanel = buildControlPanel();
 
@@ -94,43 +91,25 @@ public class GanttDemoView extends VerticalLayout {
     	scrollWrapper.setMinHeight("0");
     	scrollWrapper.setWidthFull();
     	scrollWrapper.add(
-    			grid, 
+    			treeGrid, 
     			gantt);
+    	scrollWrapper.setFlexGrow(1, gantt); // fills the frame when the caption grid is hidden
     	
         add(controlPanel, scrollWrapper);
 	}
 
 	private void buildCaptionGrid() {
-		grid = gantt.buildCaptionGrid("Header");
-		grid.setWidth("30%");
+		grid = gantt.buildCaptionGrid("Task");
+		grid.setWidth("20%");
 		grid.setAllRowsVisible(true);
 		grid.getStyle().set("--gantt-caption-grid-row-height", "40px");
 	}
 
 	private void buildCaptionTreeGrid() {
-		treeGrid = gantt.buildCaptionTreeGrid("Header");
-		treeGrid.setWidth("30%");
+		treeGrid = gantt.buildCaptionTreeGrid("Task");
+		treeGrid.setWidth("20%");
 		treeGrid.setAllRowsVisible(true);
 		treeGrid.getStyle().set("--gantt-caption-grid-row-height", "40px");
-
-		if(addTreeData) {
-			Step parentStep = createDefaultNewStep();
-			gantt.addStep(parentStep);
-			Step childStep = createDefaultNewStep();
-			childStep.setUid(UUID.randomUUID().toString()); // needed when adding to TreeData directly
-			childStep.setCaption("Child step A");
-			childStep.setStartDate(parentStep.getStartDate());
-			childStep.setEndDate(parentStep.getStartDate().plusDays(3));
-			treeGrid.getTreeData().addItem(parentStep, childStep);
-			childStep = createDefaultNewStep();
-			childStep.setUid(UUID.randomUUID().toString());
-			childStep.setCaption("Child step B");
-			childStep.setStartDate(parentStep.getStartDate().plusDays(3));
-			childStep.setEndDate(parentStep.getStartDate().plusDays(7));
-			treeGrid.getTreeData().addItem(parentStep, childStep);
-			treeGrid.expand(parentStep);
-		}
-		addTreeData = false;
 	}
 
 	private Gantt createGantt() {
@@ -141,6 +120,7 @@ public class GanttDemoView extends VerticalLayout {
 		gantt.setLiveRowReordering(true);
 		gantt.setHierarchyLinesVisible(true);
 		gantt.setKeyboardNavigation(true);
+		gantt.setCurrentTimeVisible(true);
 
 		// Initial steps: a website redesign project showcasing different step features.
 		// The project follows the current date: kickoff is done and requirements are in progress.
@@ -161,8 +141,21 @@ public class GanttDemoView extends VerticalLayout {
 		SubStep designReview = createSubStep(design, "Design review", "pink", projectStart.plusDays(27),
 				projectStart.plusDays(29));
 
-		Stream.of(kickoff, requirements, design, development, content, testing, launch, retrospective)
-				.forEach(gantt::addStep);
+		// A branch with two levels of child steps, shown as a hierarchy in the caption TreeGrid.
+		Step mobileApp = createStep("Mobile app", "cyan", projectStart.plusDays(5), projectStart.plusDays(43));
+		Step prototype = createChildStep(mobileApp, "Prototype", "mint", projectStart.plusDays(5),
+				projectStart.plusDays(13));
+		Step implementation = createChildStep(mobileApp, "Implementation", "lime", projectStart.plusDays(13),
+				projectStart.plusDays(35));
+		Step iosApp = createChildStep(implementation, "iOS app", "indigo", projectStart.plusDays(13),
+				projectStart.plusDays(28));
+		Step androidApp = createChildStep(implementation, "Android app", "olive", projectStart.plusDays(18),
+				projectStart.plusDays(35));
+		Step storeRelease = createChildStep(mobileApp, "Store release", "pink", projectStart.plusDays(35),
+				projectStart.plusDays(43));
+
+		Stream.of(kickoff, requirements, design, development, content, testing, launch, retrospective, mobileApp,
+				prototype, implementation, iosApp, androidApp, storeRelease).forEach(gantt::addStep);
 		Stream.of(wireframes, visualDesign, designReview).forEach(gantt::addSubStep);
 
 		// Show the range from a bit before today until a bit after the latest step ends.
@@ -196,6 +189,12 @@ public class GanttDemoView extends VerticalLayout {
 		addCaptionTooltip(gantt, testing, null);
 		addCaptionTooltip(gantt, launch, "Go-live of the new website");
 		addCaptionTooltip(gantt, retrospective, null);
+		addCaptionTooltip(gantt, mobileApp, "Companion app for the new website");
+		addCaptionTooltip(gantt, prototype, null);
+		addCaptionTooltip(gantt, implementation, null);
+		addCaptionTooltip(gantt, iosApp, null);
+		addCaptionTooltip(gantt, androidApp, null);
+		addCaptionTooltip(gantt, storeRelease, null);
 		addCaptionTooltip(gantt, wireframes, null);
 		addCaptionTooltip(gantt, visualDesign, null);
 		addCaptionTooltip(gantt, designReview, "Stakeholders approve the final design");
@@ -218,10 +217,17 @@ public class GanttDemoView extends VerticalLayout {
 
 	private static Step createStep(String caption, String color, LocalDate start, LocalDate end) {
 		Step step = new Step();
+		step.setUid(UUID.randomUUID().toString()); // needed before Step#setParent
 		step.setCaption(caption);
 		step.setBackgroundColor(stepColor(color));
 		step.setStartDate(start.atStartOfDay());
 		step.setEndDate(end.atStartOfDay());
+		return step;
+	}
+
+	private static Step createChildStep(Step parent, String caption, String color, LocalDate start, LocalDate end) {
+		Step step = createStep(caption, color, start, end);
+		step.setParent(parent);
 		return step;
 	}
 
@@ -241,7 +247,6 @@ public class GanttDemoView extends VerticalLayout {
 
 	private ProgressBar createProgressBar(double initialProgress) {
 		ProgressBar bar = new ProgressBar(0, 100);
-		bar.setHeight("20%");
 		bar.setWidth("100%");
 		bar.getStyle().setDisplay(Display.INLINE_BLOCK);
 		bar.getStyle().setBottom("0");
@@ -781,11 +786,15 @@ public class GanttDemoView extends VerticalLayout {
 
 	private void setSize(SizeOption newSize) {
 		this.size = newSize;
+		// Grid and gantt fill the wrapper, which is sized so that its frame fits them.
+		scrollWrapper.setWidth(size == SizeOption.HALF_WIDTH ? "50%" : "100%");
+		gantt.setWidth("80%");
+		setCaptionGridWidth("20%");
 		switch (size) {
 		case FULL_SIZE:
+		case HALF_WIDTH:
 			setSizeFull();
-			gantt.setWidth("70%");
-			setCaptionGridWidth("30%");
+			scrollWrapper.setHeight(null);
 			gantt.setHeight("100%");
 			setCaptionGridHeight("100%");
 			setFlexGrow(1, scrollWrapper);
@@ -793,30 +802,23 @@ public class GanttDemoView extends VerticalLayout {
 		case FULL_WIDTH:
 			setWidthFull();
 			setHeight(null);
-			gantt.setWidth("70%");
-			setCaptionGridWidth("30%");
+			scrollWrapper.setHeight(null);
 			gantt.setHeight(null);
 			setCaptionGridHeight(null);
 			if(grid != null) {
 				grid.setAllRowsVisible(true);
 			}
+			if(treeGrid != null) {
+				treeGrid.setAllRowsVisible(true);
+			}
 			setFlexGrow(0, scrollWrapper);
-			break;
-		case HALF_WIDTH:
-			setSizeFull();
-			gantt.setWidth("40%");
-			setCaptionGridWidth("10%");
-			gantt.setHeight("100%");
-			setCaptionGridHeight("100%");
-			setFlexGrow(1, scrollWrapper);
 			break;
 		case HALF_HEIGHT:
 			setSizeFull();
-			gantt.setWidth("70%");
-			setCaptionGridWidth("30%");
-			gantt.setHeight("50%");
-			setCaptionGridHeight("50%");
-			setFlexGrow(1, scrollWrapper);
+			scrollWrapper.setHeight("50%");
+			gantt.setHeight("100%");
+			setCaptionGridHeight("100%");
+			setFlexGrow(0, scrollWrapper);
 			break;
 		}
 	}

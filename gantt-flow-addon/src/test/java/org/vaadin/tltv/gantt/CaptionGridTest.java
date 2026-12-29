@@ -314,6 +314,24 @@ class CaptionGridTest extends AttachedGanttTestBase {
         }
 
         @Test
+        void appendedStepsBecomeRootsAfterExpandedBranch() {
+            Step c1 = step("c1");
+            addChildren(c, c1);
+            grid.expand(c);
+
+            Step d = step("d");
+            gantt.addStep(d);
+            Step e = step("e");
+            Step f = step("f");
+            gantt.addSteps(e, f);
+
+            assertEquals(List.of(a, b, c, d, e, f), grid.getTreeData().getRootItems());
+            assertEquals(List.of(c1), grid.getTreeData().getChildren(c));
+            assertEquals(List.of(a, b, c, c1, d, e, f), gantt.getStepsList());
+            assertNull(gantt.getStepElement("d").getParentUid());
+        }
+
+        @Test
         void addedStepAtFirstIndexBecomesFirstRoot() {
             Step d = step("d");
 

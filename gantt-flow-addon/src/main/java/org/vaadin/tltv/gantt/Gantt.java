@@ -30,6 +30,7 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.GregorianCalendar;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -54,6 +55,7 @@ import org.vaadin.tltv.gantt.event.StepResizeEvent;
 import org.vaadin.tltv.gantt.event.GanttDataChangeEvent.DataEvent;
 import org.vaadin.tltv.gantt.model.GanttStep;
 import org.vaadin.tltv.gantt.model.GanttTarget;
+import org.vaadin.tltv.gantt.model.KeyboardAction;
 import org.vaadin.tltv.gantt.model.Resolution;
 import org.vaadin.tltv.gantt.model.Step;
 import org.vaadin.tltv.gantt.model.SubStep;
@@ -82,6 +84,7 @@ import com.vaadin.flow.shared.Registration;
 import com.vaadin.flow.signals.local.ListSignal;
 
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
@@ -131,6 +134,8 @@ public class Gantt extends Component implements HasSize {
 	private final Map<String, ListSignal<SubStep>> subStepsSignals = new HashMap<>();
 	private final Map<String, StepElement> preCachedStepElements = new HashMap<>();
 	private final Map<String, Registration> stepElementBindings = new HashMap<>();
+	/* Only the actions with other than default keys. */
+	private final Map<KeyboardAction, List<String>> keys = new EnumMap<>(KeyboardAction.class);
 	private boolean extendOwnerStepOnly;
 	/* Parent decided by the client for the step being moved by the user (null uid for root), see handleTreeDataMove. */
 	private boolean clientDecidedParent;
@@ -673,6 +678,89 @@ public class Gantt extends Component implements HasSize {
 		}
 		getElement().executeJs("this.snapFunction = $0 ? new Function('date', 'context', $0) : undefined;",
 				snapFunction);
+	}
+
+	/**
+	 * Set whether rows and steps can be focused, and steps moved and resized, with
+	 * the keyboard. Keys can be changed with
+	 * {@link #setKeys(KeyboardAction, String...)}. Default is <code>false</code>.
+	 *
+	 * @param enabled <code>true</code> to enable keyboard navigation
+	 */
+	public void setKeyboardNavigation(boolean enabled) {
+		getElement().setProperty("keyboardNavigation", enabled);
+	}
+
+	/**
+	 * Get boolean value of the web component's <code>keyboardNavigation</code>
+	 * property. Default is <code>false</code>.
+	 */
+	public boolean isKeyboardNavigation() {
+		return getElement().getProperty("keyboardNavigation", false);
+	}
+
+	/**
+	 * Set the keys of a keyboard navigation action, replacing its current keys.
+	 * Several keys are alternatives, and no keys disables the action:
+	 *
+	 * <pre>
+	 * gantt.setKeys(KeyboardAction.STEP_ENTER, "Ctrl+Shift+Enter");
+	 * gantt.setKeys(KeyboardAction.STEP_CLICK, "Space", "F2");
+	 * gantt.setKeys(KeyboardAction.STEP_LEAVE); // disabled
+	 * </pre>
+	 *
+	 * A key is a character or a browser's key name, such as <code>Enter</code>,
+	 * <code>F2</code> or <code>PageUp</code>, <code>Space</code> for the space bar
+	 * or <code>Plus</code> for <code>+</code>. It can be preceded by any of
+	 * <code>Ctrl</code>, <code>Shift</code>, <code>Alt</code> and <code>Meta</code>
+	 * (Cmd on macOS), which have to match exactly. Case doesn't matter. The browser
+	 * ignores unknown keys, with a warning in its console for a malformed one.
+	 * <p>
+	 * A key set here is taken from the action that has it by default when the same
+	 * thing is focused.
+	 *
+	 * @param action the action. Not null.
+	 * @param keys   key combinations, not null or blank
+	 * @see #resetKeys(KeyboardAction)
+	 */
+	public void setKeys(KeyboardAction action, String... keys) {
+		Objects.requireNonNull(action, "action must not be null");
+		List<String> newKeys = List.of(keys);
+		if (newKeys.stream().anyMatch(String::isBlank)) {
+			throw new IllegalArgumentException("Key must not be blank, use \"Space\" for the space bar");
+		}
+		this.keys.put(action, newKeys);
+		updateKeyBindings();
+	}
+
+	/**
+	 * Get the keys of a keyboard navigation action: the ones set with
+	 * {@link #setKeys(KeyboardAction, String...)}, or the default keys. Empty when
+	 * the action is disabled.
+	 */
+	public List<String> getKeys(KeyboardAction action) {
+		return keys.getOrDefault(action, action.getDefaultKeys());
+	}
+
+	/** Restore the default keys of a keyboard navigation action. */
+	public void resetKeys(KeyboardAction action) {
+		keys.remove(action);
+		updateKeyBindings();
+	}
+
+	/** Restore the default keys of all keyboard navigation actions. */
+	public void resetKeys() {
+		keys.clear();
+		updateKeyBindings();
+	}
+
+	private void updateKeyBindings() {
+		ObjectNode bindings = JsonNodeFactory.instance.objectNode();
+		keys.forEach((action, actionKeys) -> {
+			var array = bindings.withObjectProperty(action.getLevel()).putArray(action.getAction());
+			actionKeys.forEach(array::add);
+		});
+		getElement().setPropertyJson("keyBindings", bindings);
 	}
 
 	/**

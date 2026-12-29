@@ -88,6 +88,7 @@ gantt.setEndDateTime(LocalDateTime.of(2026, 12, 12, 18, 0));
 | `setLiveRowReordering(boolean)` | While a step is dragged to another row, the other rows make room for it, showing the order after the drop. The step's new parent is shown while dragging. | `false` |
 | `setSnapOffset(Duration)` | Shifts the snapping points, e.g. `Duration.ofHours(8)` snaps to 08:00 in the day resolution. | none |
 | `setSnapFunction(String)` | Custom snapping as the body of a JavaScript function with arguments `date` and `context`, returning the snapped `Date`. `context.snap(date)` is the default snapping. | none |
+| `setSnapJsFunction(JsFunction)` | Same as above, with values from the server as captures `$0`, `$1`, ... | none |
 | `setStepCaptionOverflow(boolean)` | A caption that doesn't fit in its step may run past the step's end, up to `--gantt-step-caption-overflow-width`. Steps with sub-steps are not affected. | `true` |
 | `setExtendOwnerStepOnly(boolean)` | When a sub-step moves, only extend its owner step's dates and never shrink them. When `false`, the owner's dates fit its sub-steps. | `false` |
 

@@ -1,6 +1,7 @@
 package org.vaadin.tltv.gantt.it;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -161,6 +162,28 @@ class CaptionGridIT {
 
 			view.reattach("gantt");
 			assertEquals(names, view.localizedNames());
+		}
+	}
+
+	@Test
+	void snapFunctionIsSetAndKeptAfterReattach() {
+		try (BrowserContext context = overlayScrollbars.newContext()) {
+			context.addInitScript(LAYOUT_SNAPSHOT_SCRIPT);
+			var view = new CaptionGridPage(context.newPage(), Scrollbars.OVERLAY, "snap function");
+			view.open("grid", "auto");
+			assertNull(view.snappedDate());
+
+			view.setSnapFunction("js-function");
+			assertEquals("2026-01-05T10:15:00.000Z", view.snappedDate());
+			view.reattach("gantt");
+			assertEquals("2026-01-05T10:15:00.000Z", view.snappedDate());
+
+			view.setSnapFunction("string");
+			assertEquals("2026-01-05T00:00:00.000Z", view.snappedDate());
+
+			view.setSnapFunction("js-function");
+			view.setSnapFunction("clear");
+			assertNull(view.snappedDate());
 		}
 	}
 

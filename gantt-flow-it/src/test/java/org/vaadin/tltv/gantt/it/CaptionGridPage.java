@@ -74,6 +74,22 @@ class CaptionGridPage {
 		waitForStableLayout();
 	}
 
+	/** Clicks the button that sets the snap function: "js-function", "string" or "clear". */
+	void setSnapFunction(String type) {
+		page.locator("#snap-" + type).click();
+		waitForStableLayout();
+	}
+
+	/**
+	 * Calls the gantt's snap function with 10:08 as the start edge. The default
+	 * snapping in the context returns 00:00. Null without a snap function.
+	 */
+	String snappedDate() {
+		return (String) page.evaluate("""
+				() => document.querySelector('#gantt').snapFunction?.(new Date('2026-01-05T10:08:00Z'),
+					{ edge: 'start', snap: () => new Date('2026-01-05T00:00:00Z') }).toISOString() ?? null""");
+	}
+
 	/** Month and weekday names set to the gantt. */
 	String localizedNames() {
 		return (String) page.evaluate("""

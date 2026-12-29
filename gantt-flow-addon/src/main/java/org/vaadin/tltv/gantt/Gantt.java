@@ -75,6 +75,7 @@ import com.vaadin.flow.data.provider.hierarchy.TreeData;
 import com.vaadin.flow.data.provider.hierarchy.TreeDataProvider;
 import com.vaadin.flow.data.renderer.LitRenderer;
 import com.vaadin.flow.dom.ElementEffect;
+import com.vaadin.flow.dom.JsFunction;
 import com.vaadin.flow.function.SerializableBiConsumer;
 import com.vaadin.flow.function.SerializableConsumer;
 import com.vaadin.flow.shared.Registration;
@@ -135,6 +136,8 @@ public class Gantt extends Component implements HasSize {
 	private boolean clientDecidedParent;
 	private String clientDecidedParentUid;
 	private String snapFunction;
+	/* Set instead of snapFunction when snapping is set as a JsFunction. */
+	private JsFunction snapJsFunction;
 
 	/**
 	 * Default constructor with default settings. Sets locale to match
@@ -620,11 +623,35 @@ public class Gantt extends Component implements HasSize {
 	 * gantt.setSnapFunction("return context.edge === 'start' ? context.snap(date) : date;");
 	 * </pre>
 	 * 
-	 * The code is run as is, so never build it from user input.
-	 * <code>null</code> restores the default snapping.
+	 * The code is run as is, so never build it from user input. To use values from
+	 * the server, see {@link #setSnapJsFunction(JsFunction)}. <code>null</code>
+	 * restores the default snapping.
 	 */
 	public void setSnapFunction(String functionBody) {
 		this.snapFunction = functionBody == null || functionBody.isBlank() ? null : functionBody;
+		this.snapJsFunction = null;
+		if (isAttached()) {
+			applySnapFunction();
+		}
+	}
+
+	/**
+	 * Set custom snapping like {@link #setSnapFunction(String)}, with values from
+	 * the server as captures <code>$0</code>, <code>$1</code>, ... of the function.
+	 * The arguments are named <code>date</code> and <code>context</code>, unless
+	 * the function has names of its own. For example, to snap to 15 minutes:
+	 * 
+	 * <pre>
+	 * gantt.setSnapJsFunction(JsFunction.of("return new Date(Math.round(date.getTime() / $0) * $0);",
+	 * 		Duration.ofMinutes(15).toMillis()));
+	 * </pre>
+	 * 
+	 * <code>null</code> restores the default snapping.
+	 */
+	public void setSnapJsFunction(JsFunction function) {
+		this.snapFunction = null;
+		this.snapJsFunction = function == null || !function.getArgumentNames().isEmpty() ? function
+				: function.withArguments("date", "context");
 		if (isAttached()) {
 			applySnapFunction();
 		}
@@ -632,14 +659,18 @@ public class Gantt extends Component implements HasSize {
 
 	/**
 	 * Get the body of the custom snapping function set with
-	 * {@link #setSnapFunction(String)}, or <code>null</code> for the default
+	 * {@link #setSnapFunction(String)} or {@link #setSnapJsFunction(JsFunction)}, or <code>null</code> for the default
 	 * snapping.
 	 */
 	public String getSnapFunction() {
-		return snapFunction;
+		return snapJsFunction != null ? snapJsFunction.getBody() : snapFunction;
 	}
 
 	private void applySnapFunction() {
+		if (snapJsFunction != null) {
+			getElement().executeJs("this.snapFunction = $0;", snapJsFunction);
+			return;
+		}
 		getElement().executeJs("this.snapFunction = $0 ? new Function('date', 'context', $0) : undefined;",
 				snapFunction);
 	}

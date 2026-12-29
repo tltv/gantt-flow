@@ -1,5 +1,8 @@
 package org.vaadin.tltv.gantt.it;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -9,9 +12,11 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInfo;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.vaadin.tltv.gantt.it.CaptionGridLayoutChecks.Scrollbars;
 
@@ -114,6 +119,48 @@ class CaptionGridIT {
 				view.rebuildCaptionGrid();
 				view.assertInLine("Aura, rebuilt grid", false);
 			}
+		}
+	}
+
+	@ParameterizedTest(name = "{0} scroll bars, {1} reattached")
+	@CsvSource({ "CLASSIC, gantt", "CLASSIC, caption-grid", "OVERLAY, gantt", "OVERLAY, caption-grid" })
+	void captionGridStaysInLineAfterReattach(Scrollbars scrollbars, String reattached, TestInfo testInfo) {
+		Browser browser = scrollbars == Scrollbars.OVERLAY ? overlayScrollbars : classicScrollbars;
+		try (BrowserContext context = browser
+				.newContext(new Browser.NewContextOptions().setViewportSize(1200, 600))) {
+			context.addInitScript(LAYOUT_SNAPSHOT_SCRIPT);
+			Page page = context.newPage();
+			List<String> pageErrors = new ArrayList<>();
+			page.onPageError(pageErrors::add);
+			var view = new CaptionGridPage(page, scrollbars, testInfo.getDisplayName().replaceAll("[^\\w.-]+", "_"));
+
+			view.open("grid", "full");
+			view.scrollToBottom();
+			view.assertInLine("before reattach", false);
+
+			view.reattach(reattached);
+			view.assertInLine("reattached", false);
+			view.scrollToBottom();
+			view.assertInLine("reattached, scrolled to bottom", false);
+
+			view.rebuildCaptionGrid();
+			view.scrollToBottom();
+			view.assertInLine("reattached, rebuilt grid", false);
+			assertEquals(List.of(), pageErrors);
+		}
+	}
+
+	@Test
+	void localizedNamesAreKeptAfterReattach() {
+		try (BrowserContext context = overlayScrollbars.newContext()) {
+			context.addInitScript(LAYOUT_SNAPSHOT_SCRIPT);
+			var view = new CaptionGridPage(context.newPage(), Scrollbars.OVERLAY, "localized names");
+			view.open("grid", "auto");
+			String names = view.localizedNames();
+			assertTrue(names.contains("January") && names.contains("Sunday"), names);
+
+			view.reattach("gantt");
+			assertEquals(names, view.localizedNames());
 		}
 	}
 

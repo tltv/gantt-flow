@@ -77,12 +77,10 @@ import com.vaadin.flow.data.renderer.LitRenderer;
 import com.vaadin.flow.dom.ElementEffect;
 import com.vaadin.flow.function.SerializableBiConsumer;
 import com.vaadin.flow.function.SerializableConsumer;
-import com.vaadin.flow.internal.JacksonUtils;
 import com.vaadin.flow.shared.Registration;
 import com.vaadin.flow.signals.local.ListSignal;
 
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
@@ -122,6 +120,7 @@ public class Gantt extends Component implements HasSize {
 			};""";
 
 	private Grid<Step> captionGrid;
+	private Registration captionGridScrollRegistration;
 	private Registration captionGridDataChangeListener;
 	private Registration captionGridColumnResizeListener;
 	private Registration captionTreeGridExpandListener;
@@ -1133,20 +1132,12 @@ public class Gantt extends Component implements HasSize {
 	}
 
 	private void setupByLocale() {
-		setArrayProperty("monthNames", new DateFormatSymbols(getLocale()).getMonths());
-		setArrayProperty("weekdayNames", new DateFormatSymbols(getLocale()).getWeekdays());
+		getElement().setPropertyList("monthNames", List.of(new DateFormatSymbols(getLocale()).getMonths()));
+		getElement().setPropertyList("weekdayNames", List.of(new DateFormatSymbols(getLocale()).getWeekdays()));
 		
 		// First day of week (1 = sunday, 2 = monday)
 		final java.util.Calendar cal = new GregorianCalendar(getLocale());
 		getElement().setProperty("firstDayOfWeek", cal.getFirstDayOfWeek());
-	}
-
-	private void setArrayProperty(String name, String[] array) {
-		final ArrayNode jsonArray = JacksonUtils.createArrayNode();
-		for (int index = 0; index < array.length; index++) {
-			jsonArray.add(array[index]);
-		}
-		getElement().executeJs("this." + name + " = $0;", jsonArray);
 	}
 
 	/**
@@ -1861,8 +1852,7 @@ public class Gantt extends Component implements HasSize {
 				var treeData = getCaptionTreeGrid().getTreeData();
 				syncParentsRecursively(treeData, treeData.getRootItems(), null, true);
 			}
-			getElement().executeJs("window.Vaadin.Flow.tltvGanttCaptionGrid.unregister(this)");
-			getElement().executeJs("this.alwaysShowHorizontalScrollbar = false;");
+			captionGridScrollRegistration.remove();
 			captionGrid = null;
 			updateParentUids();
 		}
@@ -1890,10 +1880,16 @@ public class Gantt extends Component implements HasSize {
 
 	/**
 	 * Registers the caption grid's table as the gantt's scroll element and keeps
-	 * the grid in line with the gantt. See gantt-caption-grid.js.
+	 * the grid in line with the gantt. See gantt-caption-grid.js. Both elements
+	 * register, as either of them can be detached and get a new element in the
+	 * browser when attached again. The other one is null if it's not attached.
 	 */
 	private void registerCaptionGridScrollElement(Grid<Step> grid) {
-		getElement().executeJs("window.Vaadin.Flow.tltvGanttCaptionGrid.register(this, $0)", grid);
+		captionGridScrollRegistration = Registration.combine(
+				getElement().addJsInitializer(
+						"return $0 && window.Vaadin.Flow.tltvGanttCaptionGrid.register(this, $0);", grid.getElement()),
+				grid.getElement().addJsInitializer(
+						"return $0 && window.Vaadin.Flow.tltvGanttCaptionGrid.register($0, this);", getElement()));
 	}
 
 	private void refreshForHorizontalScrollbar() {

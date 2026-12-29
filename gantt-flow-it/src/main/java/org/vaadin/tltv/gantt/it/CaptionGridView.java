@@ -34,7 +34,8 @@ import com.vaadin.flow.theme.lumo.Lumo;
  * rows) or full window height (grid and gantt scroll).</li>
  * <li>{@code steps=n} number of steps, default 20.</li>
  * </ul>
- * Buttons switch the theme between Aura and Lumo, and rebuild the caption grid.
+ * Buttons switch the theme between Aura and Lumo, rebuild the caption grid, and
+ * detach and attach the gantt or the caption grid.
  */
 @Route("caption-grid")
 public class CaptionGridView extends VerticalLayout implements BeforeEnterObserver {
@@ -73,10 +74,26 @@ public class CaptionGridView extends VerticalLayout implements BeforeEnterObserv
 			buildCaptionGrid();
 		});
 		rebuildGrid.setId("rebuild-grid");
+		Button toggleGantt = new Button("Detach/attach gantt", event -> {
+			if (gantt.isAttached()) {
+				wrapper.remove(gantt);
+			} else {
+				wrapper.add(gantt);
+			}
+		});
+		toggleGantt.setId("toggle-gantt");
+		Button toggleGrid = new Button("Detach/attach caption grid", event -> {
+			if (grid.isAttached()) {
+				wrapper.remove(grid);
+			} else {
+				wrapper.addComponentAsFirst(grid);
+			}
+		});
+		toggleGrid.setId("toggle-caption-grid");
 
 		wrapper.setWidthFull();
 		wrapper.setMinHeight("0");
-		add(new HorizontalLayout(switchTheme, rebuildGrid), wrapper);
+		add(new HorizontalLayout(switchTheme, rebuildGrid, toggleGantt, toggleGrid), wrapper);
 	}
 
 	@Override

@@ -51,10 +51,18 @@ function layout(gantt, grid, registration) {
 
 /**
  * Registers the grid's table as the gantt's scroll element. Layout is updated
- * when gantt's layout changes and when the grid is resized.
+ * when gantt's layout changes and when the grid is resized. Does nothing if the
+ * grid is already registered. Returns a function that removes the registration.
  */
 function register(gantt, grid) {
-  unregister(gantt);
+  const cleanup = () => unregister(gantt, grid);
+  const current = registrations.get(gantt);
+  if (current?.grid === grid) {
+    return cleanup;
+  }
+  if (current) {
+    unregister(gantt, current.grid);
+  }
   grid.$.scroller.style.overflow = 'hidden';
   const table = grid.$.table;
   table.style.overflowY = 'scroll';
@@ -63,23 +71,26 @@ function register(gantt, grid) {
   table.style.boxSizing = 'border-box';
   gantt.registerScrollElement(table);
 
-  const registration = { syncScrollPosition: true };
+  const registration = { grid, syncScrollPosition: true };
   registration.update = () => layout(gantt, grid, registration);
   registration.resizeObserver = new ResizeObserver(registration.update);
   registration.resizeObserver.observe(grid);
   gantt.addEventListener('gantt-element-layout-change', registration.update);
   registrations.set(gantt, registration);
+  return cleanup;
 }
 
-/** Removes the registration done with register(). */
-function unregister(gantt) {
+/** Removes the registration done with register(), unless another grid has replaced it. */
+function unregister(gantt, grid) {
   const registration = registrations.get(gantt);
-  if (registration) {
-    registration.resizeObserver.disconnect();
-    gantt.removeEventListener('gantt-element-layout-change', registration.update);
-    registrations.delete(gantt);
+  if (registration?.grid !== grid) {
+    return;
   }
+  registration.resizeObserver.disconnect();
+  gantt.removeEventListener('gantt-element-layout-change', registration.update);
+  registrations.delete(gantt);
   gantt.registerScrollElement(null);
+  gantt.alwaysShowHorizontalScrollbar = false;
 }
 
 /** Updates the layout after gantt has rendered. */
@@ -91,4 +102,4 @@ async function refresh(gantt) {
 
 window.Vaadin = window.Vaadin || {};
 window.Vaadin.Flow = window.Vaadin.Flow || {};
-window.Vaadin.Flow.tltvGanttCaptionGrid = { register, unregister, refresh };
+window.Vaadin.Flow.tltvGanttCaptionGrid = { register, refresh };

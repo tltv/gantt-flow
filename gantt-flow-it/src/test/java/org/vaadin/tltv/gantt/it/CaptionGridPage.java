@@ -1,5 +1,6 @@
 package org.vaadin.tltv.gantt.it;
 
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -58,6 +59,28 @@ class CaptionGridPage {
 	void rebuildCaptionGrid() {
 		page.locator("#rebuild-grid").click();
 		waitForStableLayout();
+	}
+
+	/**
+	 * Detaches the component and attaches it again in another request, so that it
+	 * gets a new element in the browser.
+	 *
+	 * @param id "gantt" or "caption-grid"
+	 */
+	void reattach(String id) {
+		page.locator("#toggle-" + id).click();
+		assertThat(page.locator("#" + id)).hasCount(0);
+		page.locator("#toggle-" + id).click();
+		waitForStableLayout();
+	}
+
+	/** Month and weekday names set to the gantt. */
+	String localizedNames() {
+		return (String) page.evaluate("""
+				() => {
+					const { monthNames, weekdayNames } = document.querySelector('#gantt');
+					return JSON.stringify({ monthNames, weekdayNames });
+				}""");
 	}
 
 	/** Scrolls the gantt with the mouse wheel to the bottom. Grid follows it. */

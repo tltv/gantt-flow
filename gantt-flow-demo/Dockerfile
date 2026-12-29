@@ -1,5 +1,10 @@
 FROM maven:3.9-eclipse-temurin-21
 
+# The Node.js binary that Vaadin downloads needs libatomic, which the base image lacks.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libatomic1 \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /workspace
 
 # Build the demo and its add-on dependency from the multi-module project.

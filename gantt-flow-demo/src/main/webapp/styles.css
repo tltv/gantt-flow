@@ -97,3 +97,8 @@ gantt-step-element vaadin-progress-bar {
     overflow: hidden;
     border-radius: 0 0 var(--demo-step-radius) var(--demo-step-radius);
 }
+
+/* Fractional item heights would show a needless scrollbar. The menu overlay scrolls when needed. */
+vaadin-context-menu-list-box::part(items) {
+    overflow: visible;
+}

@@ -26,7 +26,10 @@ import org.vaadin.tltv.gantt.model.Resolution;
 import org.vaadin.tltv.gantt.model.Step;
 import org.vaadin.tltv.gantt.model.SubStep;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.contextmenu.MenuItem;
 import com.vaadin.flow.component.datepicker.DatePicker;
@@ -43,8 +46,10 @@ import com.vaadin.flow.component.page.ColorScheme;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.IntegerField;
+import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.timepicker.TimePicker;
 import com.vaadin.flow.component.treegrid.TreeGrid;
+import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.dom.Style.Display;
 import com.vaadin.flow.dom.Style.Position;
 import com.vaadin.flow.router.Route;
@@ -278,6 +283,7 @@ public class GanttDemoView extends VerticalLayout {
 						e -> onAddTreeGridChildStep(targetStep.getUid()));
 			}
 			backgroundContextMenu.addComponent(new Hr());
+			backgroundContextMenu.addComponent(createLabelEditor(gantt.getStepElement(targetStep.getUid())));
 			backgroundContextMenu.addComponent(createProgressEditor(gantt.getStepElement(targetStep.getUid())));
 		});
 	}
@@ -315,12 +321,50 @@ public class GanttDemoView extends VerticalLayout {
 			contextMenu.addItem("Remove step " + stepElement.getCaption(),
 					e -> onHandleRemoveStepContextMenuAction(uid));
 			contextMenu.addComponent(new Hr());
+			contextMenu.addComponent(createLabelEditor(stepElement));
 			contextMenu.addComponent(createProgressEditor(stepElement));
 		});
 	}
 	
+	private TextField createLabelEditor(StepElement stepElement) {
+		var field = new TextField();
+		field.setPlaceholder("Set label");
+		field.setWidthFull();
+		field.setValue(Optional.ofNullable(stepElement.getCaption()).orElse(""));
+		field.setValueChangeMode(ValueChangeMode.EAGER);
+		keepKeysFromContextMenu(field);
+		field.addValueChangeListener(ev -> {
+			GanttStep step = stepElement.getModel();
+			step.setCaption(ev.getValue());
+			gantt.refresh(step.getUid());
+			// tooltip text starts with the caption
+			stepElement.getTooltips().stream()
+					.filter(tooltip -> tooltip.getText() != null && tooltip.getText().startsWith(ev.getOldValue()))
+					.forEach(tooltip -> tooltip
+							.setText(ev.getValue() + tooltip.getText().substring(ev.getOldValue().length())));
+			if (step instanceof Step captionStep && gantt.getCaptionGrid() != null) {
+				gantt.getCaptionGrid().getDataProvider().refreshItem(captionStep);
+			}
+		});
+		return field;
+	}
+
+	/** Prevents the menu from handling typed keys as item search or navigation. */
+	private static void keepKeysFromContextMenu(Component field) {
+		field.getElement().executeJs("""
+				this.addEventListener('keydown', e => {
+					if (e.key !== 'Escape' && e.key !== 'Tab') {
+						e.stopPropagation();
+					}
+				});
+				""");
+	}
+
 	private IntegerField createProgressEditor(StepElement stepElement) {
 		var field = new IntegerField();
+		field.setWidthFull();
+		field.getStyle().setMarginTop("4px");
+		keepKeysFromContextMenu(field);
 		field.setSuffixComponent(new Span("%"));
 		field.setPlaceholder("Set progress");
 		field.setStep(5);
@@ -393,6 +437,8 @@ public class GanttDemoView extends VerticalLayout {
     
     private HorizontalLayout createTools() {
     	HorizontalLayout tools = new HorizontalLayout();
+    	tools.setDefaultVerticalComponentAlignment(Alignment.END); // keeps inputs in line even if a label wraps
+    	tools.getStyle().setMarginTop("0.75rem");
     	Select<Resolution> resolutionField = new Select<Resolution>();
 		resolutionField.setItems(Resolution.values());
     	resolutionField.setLabel("Resolution");
@@ -424,13 +470,24 @@ public class GanttDemoView extends VerticalLayout {
 				event -> gantt.setEndDate(event.getValue()));
 		
 		endTimeField = new TimePicker("End Time (inclusive)", gantt.getEndDateTime().toLocalTime());
-		endTimeField.setWidth("8em");
+		endTimeField.setWidth("11em");
 		endTimeField.addValueChangeListener(
 				event -> gantt.setEndDateTime(endDateField.getValue().atTime(event.getValue())));
 		
 		tools.add(resolutionField, startDateField, startTimeField, endDateField, endTimeField);
-		tools.add(createTimeZoneField(gantt));
-		tools.add(createLocaleField(gantt));
+
+		ComboBox<String> timeZoneField = createTimeZoneField(gantt);
+		timeZoneField.setVisible(false);
+		ComboBox<Locale> localeField = createLocaleField(gantt);
+		localeField.setVisible(false);
+		Button showMoreButton = new Button("Show more...", event -> {
+			timeZoneField.setVisible(true);
+			localeField.setVisible(true);
+			event.getSource().setVisible(false);
+			timeZoneField.focus();
+		});
+		showMoreButton.addThemeVariants(ButtonVariant.TERTIARY);
+		tools.add(timeZoneField, localeField, showMoreButton);
 		
 		setupToolsByResolution(gantt.getResolution());
 		return tools;

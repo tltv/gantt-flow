@@ -1,6 +1,6 @@
 # Gantt Flow addon
 
-Gantt chart component for Vaadin Flow (Vaadin 25). Steps and sub-steps are shown on a timeline with hour, day, week, month or year resolution. Users can move and resize steps with mouse or touch, and the Java API adds, moves, updates and removes them. An optional caption `Grid` or `TreeGrid` can be kept in sync with the steps.
+Gantt chart component for Vaadin Flow (Vaadin 25). Steps and sub-steps are shown on a timeline with hour, day, week, month or year resolution. Users can move and resize steps with mouse, touch or keyboard, and the Java API adds, moves, updates and removes them. An optional caption `Grid` or `TreeGrid` can be kept in sync with the steps.
 
 Multi-module Maven project:
 
@@ -47,6 +47,7 @@ The main classes are in `org.vaadin.tltv.gantt`:
 | `model.GanttStep` | Common base class of `Step` and `SubStep`. |
 | `model.Resolution` | Timeline resolution: `Hour`, `Day`, `Week`, `Month`, `Year`. |
 | `model.VisibleRange` | Start and end of the timeline part currently visible. |
+| `model.KeyboardAction` | Actions of the keyboard navigation, for changing their keys. |
 | `model.GanttTarget` | Row, step and date where a context menu was opened. |
 | `element.StepElement` | Server-side element of a rendered step. Tooltips, context menus and custom content. |
 | `event.*` | Click, move, resize and data change events. |
@@ -90,7 +91,55 @@ gantt.setEndDateTime(LocalDateTime.of(2026, 12, 12, 18, 0));
 | `setSnapFunction(String)` | Custom snapping as the body of a JavaScript function with arguments `date` and `context`, returning the snapped `Date`. `context.snap(date)` is the default snapping. | none |
 | `setSnapJsFunction(JsFunction)` | Same as above, with values from the server as captures `$0`, `$1`, ... | none |
 | `setStepCaptionOverflow(boolean)` | A caption that doesn't fit in its step may run past the step's end, up to `--gantt-step-caption-overflow-width`. Steps with sub-steps are not affected. | `true` |
+| `setKeyboardNavigation(boolean)` | Users can focus rows and steps, and move and resize steps, with the keyboard. See [Keyboard navigation](#keyboard-navigation). | `false` |
 | `setExtendOwnerStepOnly(boolean)` | When a sub-step moves, only extend its owner step's dates and never shrink them. When `false`, the owner's dates fit its sub-steps. | `false` |
+
+## Keyboard navigation
+
+Turn on with `setKeyboardNavigation(true)`. The Gantt is then one tab stop. `Enter` goes from the content to a row, a step and the step's move mode, and `Backspace` goes back. Moves, resizes and clicks fire the same events as with the mouse.
+
+Change the keys if they conflict with the application's:
+
+```java
+gantt.setKeyboardNavigation(true);
+gantt.setKeys(KeyboardAction.STEP_ENTER, "Ctrl+Shift+Enter"); // instead of Enter
+gantt.setKeys(KeyboardAction.STEP_CLICK, "Space", "F2"); // alternatives
+gantt.setKeys(KeyboardAction.STEP_LEAVE); // disabled
+gantt.resetKeys(KeyboardAction.STEP_ENTER); // back to the default, resetKeys() for all
+```
+
+A key is a character or a [key name](https://developer.mozilla.org/docs/Web/API/UI_Events/Keyboard_event_key_values) such as `Enter` or `F2`, `Space` for the space bar and `Plus` for `+`, with any of `Ctrl`, `Shift`, `Alt` and `Meta` (Cmd on macOS) before it. `getKeys(KeyboardAction)` returns the current keys.
+
+| `KeyboardAction` | Default keys | Description |
+| --- | --- | --- |
+| `CONTENT_ENTER` | `Enter` | Focus the first visible row. |
+| `CONTENT_CLICK` | `Space` | Fire a `GanttClickEvent` without a row. |
+| `CONTENT_LEAVE` | `Escape` | Leave the Gantt. |
+| `ROW_UP` | `ArrowUp` | Focus the previous row. |
+| `ROW_DOWN` | `ArrowDown` | Focus the next row. |
+| `ROW_LEFT` | `ArrowLeft` | Scroll left. |
+| `ROW_RIGHT` | `ArrowRight` | Scroll right. |
+| `ROW_ENTER` | `Enter` | Focus the row's step. |
+| `ROW_CLICK` | `Space` | Fire a `GanttClickEvent` for the row. |
+| `ROW_BACK` | `Backspace`, `Escape` | Focus the content. |
+| `STEP_UP` | `ArrowUp` | Focus the step of the previous row. |
+| `STEP_DOWN` | `ArrowDown` | Focus the step of the next row. |
+| `STEP_LEFT` | `ArrowLeft` | Focus the previous step or sub-step in the row. |
+| `STEP_RIGHT` | `ArrowRight` | Focus the next step or sub-step in the row. |
+| `STEP_ENTER` | `Enter` | Start move mode, if the step can be moved or resized. |
+| `STEP_CLICK` | `Space` | Fire a `StepClickEvent`. |
+| `STEP_BACK` | `Backspace` | Focus the row. |
+| `STEP_LEAVE` | `Escape` | Focus the content. |
+| `MOVE_UP` | `ArrowUp` | Move to the previous row. |
+| `MOVE_DOWN` | `ArrowDown` | Move to the next row. |
+| `MOVE_LEFT` | `ArrowLeft` | Move earlier. |
+| `MOVE_RIGHT` | `ArrowRight` | Move later. |
+| `MOVE_START_LEFT` | `Shift+ArrowLeft` | Move the start earlier. |
+| `MOVE_START_RIGHT` | `Shift+ArrowRight` | Move the start later. |
+| `MOVE_END_LEFT` | `Ctrl+ArrowLeft`, `Meta+ArrowLeft` | Move the end earlier. |
+| `MOVE_END_RIGHT` | `Ctrl+ArrowRight`, `Meta+ArrowRight` | Move the end later. |
+| `MOVE_ACCEPT` | `Enter` | Accept the new position. Fires a `StepMoveEvent`, a `StepResizeEvent` or both. |
+| `MOVE_CANCEL` | `Escape` | Cancel the move. |
 
 ## Steps
 
@@ -159,7 +208,7 @@ gantt.addContextMenu((contextMenu, target) -> {
 
 | Listener | Event | Fired when |
 | --- | --- | --- |
-| `addGanttClickListener` | `GanttClickEvent` | The background is clicked. `getIndex()` row index and `getRowUid()` UID of the row's step (`null` below the rows), `getDate()` clicked date and time, `getButton()` mouse button. |
+| `addGanttClickListener` | `GanttClickEvent` | The background is clicked. `getIndex()` row index and `getRowUid()` UID of the row's step (`null` below the rows), `getDate()` clicked date and time, `getButton()` mouse button (`null` with the keyboard). |
 | `addStepClickListener` | `StepClickEvent` | A step is clicked. `getAnyStep()`, `getIndex()`, `getDate()` clicked date and time. |
 | `addStepMoveListener` | `StepMoveEvent` | A user moved a step. `getAnyStep()`, `getStart()`, `getEnd()`, `getNewUid()` (step of the target row). |
 | `addStepResizeListener` | `StepResizeEvent` | A user resized a step. `getAnyStep()`, `getStart()`, `getEnd()`. |
@@ -249,6 +298,8 @@ gantt-element {
 | `--gantt-new-parent-label-symbol-color` | Symbol in that label. | `#fff` |
 | `--gantt-moving-branch-color` | Outline of a dragged step and its child rows. | `#1976d2` |
 | `--gantt-moving-branch-shadow` | Shadow of that outline, `none` for no shadow. | `0 2px 8px rgba(0, 0, 0, 0.2)` |
+| `--gantt-focus-color` | Outline of the content, row or step focused with the keyboard. | `#1976d2` |
+| `--gantt-focused-row-color` | Background of the focused row. | `rgba(25, 118, 210, 0.08)` |
 | `--gantt-step-caption-overflow-width` | How far a caption may run past its step's end, see `setStepCaptionOverflow`. | `8em` |
 | `--gantt-element-width` / `--gantt-element-height` | Size. Set by `setWidth`/`setHeight`. | `100%` / `auto` |
 

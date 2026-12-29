@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 import java.util.function.Consumer;
@@ -20,6 +21,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.vaadin.tltv.gantt.model.KeyboardAction;
 import org.vaadin.tltv.gantt.model.Resolution;
 
 import com.vaadin.flow.dom.JsFunction;
@@ -52,6 +54,38 @@ class GanttPropertiesTest {
         assertEquals(Duration.ZERO, gantt.getSnapOffset());
         assertNull(gantt.getSnapFunction());
         assertTrue(gantt.isStepCaptionOverflow());
+        assertFalse(gantt.isKeyboardNavigation());
+        assertEquals(List.of("Backspace", "Escape"), gantt.getKeys(KeyboardAction.ROW_BACK));
+    }
+
+    @Test
+    void keys() {
+        gantt.setKeys(KeyboardAction.STEP_ENTER, "Ctrl+Shift+Enter");
+        gantt.setKeys(KeyboardAction.STEP_CLICK, "Space", "F2");
+        gantt.setKeys(KeyboardAction.MOVE_START_LEFT);
+        assertEquals(List.of("Ctrl+Shift+Enter"), gantt.getKeys(KeyboardAction.STEP_ENTER));
+        assertEquals(List.of(), gantt.getKeys(KeyboardAction.MOVE_START_LEFT));
+        assertEquals("{\"step\":{\"enter\":[\"Ctrl+Shift+Enter\"],\"click\":[\"Space\",\"F2\"]},\"move\":{\"startLeft\":[]}}",
+                keyBindings());
+
+        gantt.resetKeys(KeyboardAction.STEP_ENTER);
+        assertEquals(List.of("Enter"), gantt.getKeys(KeyboardAction.STEP_ENTER));
+        assertEquals("{\"step\":{\"click\":[\"Space\",\"F2\"]},\"move\":{\"startLeft\":[]}}", keyBindings());
+
+        gantt.resetKeys();
+        assertEquals("{}", keyBindings());
+    }
+
+    @Test
+    void invalidKeysAreRejected() {
+        assertThrows(NullPointerException.class, () -> gantt.setKeys(null, "Enter"));
+        assertThrows(NullPointerException.class, () -> gantt.setKeys(KeyboardAction.STEP_ENTER, (String) null));
+        assertThrows(IllegalArgumentException.class, () -> gantt.setKeys(KeyboardAction.STEP_ENTER, " "));
+        assertEquals(List.of("Enter"), gantt.getKeys(KeyboardAction.STEP_ENTER));
+    }
+
+    private String keyBindings() {
+        return gantt.getElement().getPropertyRaw("keyBindings").toString();
     }
 
     @Test
@@ -223,7 +257,9 @@ class GanttPropertiesTest {
                 Arguments.of("snapToResolution", (BooleanSetter) Gantt::setSnapToResolution,
                         (Predicate<Gantt>) Gantt::isSnapToResolution),
                 Arguments.of("liveRowReordering", (BooleanSetter) Gantt::setLiveRowReordering,
-                        (Predicate<Gantt>) Gantt::isLiveRowReordering));
+                        (Predicate<Gantt>) Gantt::isLiveRowReordering),
+                Arguments.of("keyboardNavigation", (BooleanSetter) Gantt::setKeyboardNavigation,
+                        (Predicate<Gantt>) Gantt::isKeyboardNavigation));
     }
 
     @ParameterizedTest(name = "{0}")

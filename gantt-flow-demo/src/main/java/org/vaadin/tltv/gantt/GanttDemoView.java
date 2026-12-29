@@ -140,6 +140,7 @@ public class GanttDemoView extends VerticalLayout {
 		gantt.setTimeZone(TimeZone.getDefault());
 		gantt.setLiveRowReordering(true);
 		gantt.setHierarchyLinesVisible(true);
+		gantt.setKeyboardNavigation(true);
 
 		// Initial steps: a website redesign project showcasing different step features.
 		// The project follows the current date: kickoff is done and requirements are in progress.
@@ -364,7 +365,7 @@ public class GanttDemoView extends VerticalLayout {
 	}
 	
 	private void onGanttBackgroundClick(GanttClickEvent event) {
-		if(event.getButton() == 2) {
+		if(Integer.valueOf(2).equals(event.getButton())) { // null when clicked with the keyboard
 			Notification.show("Clicked with mouse 2 at index: " + event.getIndex());
 		} else {
 			Notification.show("Clicked at index: " + event.getIndex() + " at date " + event.getDate().format(DateTimeFormatter.ofPattern("M/d/yyyy HH:mm")));
@@ -661,6 +662,13 @@ public class GanttDemoView extends VerticalLayout {
 		fitOwnerStepToSubSteps.setTooltipText("Checked: moving a sub-step resizes its step to start at the "
 				+ "earliest sub-step and end at the latest one, so the step can also shrink. "
 				+ "Unchecked: the step only grows when a sub-step is moved outside of it.");
+
+		MenuItem keyboardNavigation = menuEdit.getSubMenu().addItem("Keyboard navigation");
+		keyboardNavigation.addClickListener(event -> {
+			gantt.setKeyboardNavigation(event.getSource().isChecked());
+		});
+		keyboardNavigation.setCheckable(true);
+		keyboardNavigation.setChecked(gantt.isKeyboardNavigation());
 
 		MenuItem menuAdd = menu.addItem("Add new Step");
 		menuAdd.addClickListener(event -> insertNewStep());

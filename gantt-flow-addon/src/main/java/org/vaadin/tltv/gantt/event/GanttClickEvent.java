@@ -39,6 +39,7 @@ public class GanttClickEvent extends ComponentEvent<Gantt> {
 		return rowUid;
 	}
 
+	/** Returns the mouse button, or null when clicked with the keyboard. */
 	public Integer getButton() {
 		return button;
 	}

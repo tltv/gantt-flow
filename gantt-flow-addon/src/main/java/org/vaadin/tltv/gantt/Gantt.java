@@ -1759,7 +1759,11 @@ public class Gantt extends Component implements HasSize {
 
 	protected void handleTreeDataAdd(TreeData<Step> treeData, Step step) {
 		treeData.addRootItems(step);
-		int flatSiblingIndex = indexOf(step) - 1;
+		int index = indexOf(step);
+		if (getStepsList().stream().skip(index + 1L).noneMatch(treeData::contains)) {
+			return; // appended at the end: stays as the last root
+		}
+		int flatSiblingIndex = index - 1;
 		if (flatSiblingIndex >= 0) {
 			Step flatSibling = getStepsList().get(flatSiblingIndex);
 			if (getCaptionTreeGrid().isExpanded(flatSibling)) {

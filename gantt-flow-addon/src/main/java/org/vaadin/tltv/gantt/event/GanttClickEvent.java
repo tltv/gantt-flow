@@ -17,6 +17,15 @@ public class GanttClickEvent extends ComponentEvent<Gantt> {
 	private final Integer button;
 	private final LocalDateTime date;
 	
+	/**
+	 * Creates an event without the clicked row's UID, {@link #getRowUid()} returns
+	 * null.
+	 */
+	@NotForDomEvents
+	public GanttClickEvent(Gantt source, boolean fromClient, Integer index, String date, Integer button) {
+		this(source, fromClient, index, null, date, button);
+	}
+
 	public GanttClickEvent(Gantt source, boolean fromClient, 
 			@EventData("event.detail.index") Integer index,
 			@EventData("event.detail.rowUid") String rowUid,

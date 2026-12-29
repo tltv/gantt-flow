@@ -16,11 +16,19 @@ public class StepClickEvent extends ComponentEvent<Gantt> {
 	private final String uid;
 	private final LocalDateTime date;
 	
+	/**
+	 * Creates an event without the clicked date, {@link #getDate()} returns null.
+	 */
+	@NotForDomEvents
+	public StepClickEvent(Gantt source, boolean fromClient, String uid) {
+		this(source, fromClient, uid, null);
+	}
+
 	public StepClickEvent(Gantt source, boolean fromClient, @EventData("event.detail.uid") String uid,
 			@EventData("event.detail.date") String date) {
 		super(source, fromClient);
 		this.uid = uid;
-		this.date = GanttUtil.parseLocalDateTime(date);
+		this.date = date == null ? null : GanttUtil.parseLocalDateTime(date);
 	}
 
 	public GanttStep getAnyStep() {
@@ -31,7 +39,10 @@ public class StepClickEvent extends ComponentEvent<Gantt> {
 		return getSource().indexOf(uid);
 	}
 
-	/** Returns the clicked date and time, not the start of the step. */
+	/**
+	 * Returns the clicked date and time, not the start of the step. Null only when
+	 * the event was created without a date.
+	 */
 	public LocalDateTime getDate() {
 		return date;
 	}

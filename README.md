@@ -47,6 +47,7 @@ The main classes are in `org.vaadin.tltv.gantt`:
 | `model.GanttStep` | Common base class of `Step` and `SubStep`. |
 | `model.Resolution` | Timeline resolution: `Hour`, `Day`, `Week`, `Month`, `Year`. |
 | `model.VisibleRange` | Start and end of the timeline part currently visible. |
+| `model.GanttTarget` | Row, step and date where a context menu was opened. |
 | `element.StepElement` | Server-side element of a rendered step. Tooltips, context menus and custom content. |
 | `event.*` | Click, move, resize and data change events. |
 
@@ -87,6 +88,7 @@ gantt.setEndDateTime(LocalDateTime.of(2026, 12, 12, 18, 0));
 | `setLiveRowReordering(boolean)` | While a step is dragged to another row, the other rows make room for it, showing the order after the drop. The step's new parent is shown while dragging. | `false` |
 | `setSnapOffset(Duration)` | Shifts the snapping points, e.g. `Duration.ofHours(8)` snaps to 08:00 in the day resolution. | none |
 | `setSnapFunction(String)` | Custom snapping as the body of a JavaScript function with arguments `date` and `context`, returning the snapped `Date`. `context.snap(date)` is the default snapping. | none |
+| `setSnapJsFunction(JsFunction)` | Same as above, with values from the server as captures `$0`, `$1`, ... | none |
 | `setStepCaptionOverflow(boolean)` | A caption that doesn't fit in its step may run past the step's end, up to `--gantt-step-caption-overflow-width`. Steps with sub-steps are not affected. | `true` |
 | `setExtendOwnerStepOnly(boolean)` | When a sub-step moves, only extend its owner step's dates and never shrink them. When `false`, the owner's dates fit its sub-steps. | `false` |
 
@@ -137,12 +139,28 @@ ProgressBar progress = new ProgressBar(0, 100, 30);
 element.add(progress); // placed in the step's "step-content" slot
 ```
 
+## Context menu
+
+`addContextMenu` adds a menu for the background and the steps, opened with the secondary mouse button or a long touch. The builder gets the target where the menu was opened:
+
+```java
+gantt.addContextMenu((contextMenu, target) -> {
+    contextMenu.removeAll();
+    Step step = gantt.getStep(target.rowUid());
+    if (step != null) {
+        contextMenu.addItem("Remove " + step.getCaption(), e -> gantt.removeStep(step));
+    }
+});
+```
+
+`GanttTarget` has the row's `index()` and `rowUid()` (`null` below the rows), `uid()` of the step or sub-step (`null` on the background) and `date()`. A step or sub-step with a context menu of its own opens that instead. Don't use click events for the target: a long touch doesn't fire them.
+
 ## Events
 
 | Listener | Event | Fired when |
 | --- | --- | --- |
-| `addGanttClickListener` | `GanttClickEvent` | The background is clicked. `getIndex()` row index, `getDate()` clicked date and time, `getButton()` mouse button. |
-| `addStepClickListener` | `StepClickEvent` | A step is clicked. `getAnyStep()`, `getIndex()`. |
+| `addGanttClickListener` | `GanttClickEvent` | The background is clicked. `getIndex()` row index and `getRowUid()` UID of the row's step (`null` below the rows), `getDate()` clicked date and time, `getButton()` mouse button. |
+| `addStepClickListener` | `StepClickEvent` | A step is clicked. `getAnyStep()`, `getIndex()`, `getDate()` clicked date and time. |
 | `addStepMoveListener` | `StepMoveEvent` | A user moved a step. `getAnyStep()`, `getStart()`, `getEnd()`, `getNewUid()` (step of the target row). |
 | `addStepResizeListener` | `StepResizeEvent` | A user resized a step. `getAnyStep()`, `getStart()`, `getEnd()`. |
 | `addDataChangeListener` | `GanttDataChangeEvent` | Steps were added, removed or moved. `getDataEvent()` is `STEP_ADD`, `STEP_REMOVE` or `STEP_MOVE`, `getSteps()` the changed steps. |

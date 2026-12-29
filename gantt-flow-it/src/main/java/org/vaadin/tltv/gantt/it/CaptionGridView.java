@@ -1,5 +1,6 @@
 package org.vaadin.tltv.gantt.it;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Locale;
 import java.util.TimeZone;
@@ -16,6 +17,7 @@ import com.vaadin.flow.component.orderedlayout.FlexLayout;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.treegrid.TreeGrid;
+import com.vaadin.flow.dom.JsFunction;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.QueryParameters;
@@ -34,7 +36,8 @@ import com.vaadin.flow.theme.lumo.Lumo;
  * rows) or full window height (grid and gantt scroll).</li>
  * <li>{@code steps=n} number of steps, default 20.</li>
  * </ul>
- * Buttons switch the theme between Aura and Lumo, and rebuild the caption grid.
+ * Buttons switch the theme between Aura and Lumo, rebuild the caption grid, and
+ * detach and attach the gantt or the caption grid, and set the snap function.
  */
 @Route("caption-grid")
 public class CaptionGridView extends VerticalLayout implements BeforeEnterObserver {
@@ -73,10 +76,35 @@ public class CaptionGridView extends VerticalLayout implements BeforeEnterObserv
 			buildCaptionGrid();
 		});
 		rebuildGrid.setId("rebuild-grid");
+		Button toggleGantt = new Button("Detach/attach gantt", event -> {
+			if (gantt.isAttached()) {
+				wrapper.remove(gantt);
+			} else {
+				wrapper.add(gantt);
+			}
+		});
+		toggleGantt.setId("toggle-gantt");
+		Button toggleGrid = new Button("Detach/attach caption grid", event -> {
+			if (grid.isAttached()) {
+				wrapper.remove(grid);
+			} else {
+				wrapper.addComponentAsFirst(grid);
+			}
+		});
+		toggleGrid.setId("toggle-caption-grid");
+		Button snapToQuarters = new Button("Snap to 15 minutes", event -> gantt.setSnapJsFunction(
+				JsFunction.of("return new Date(Math.round(date.getTime() / $0) * $0);", Duration.ofMinutes(15).toMillis())));
+		snapToQuarters.setId("snap-js-function");
+		Button snapToDefault = new Button("Default start snap", event -> gantt
+				.setSnapFunction("return context.edge === 'start' ? context.snap(date) : date;"));
+		snapToDefault.setId("snap-string");
+		Button clearSnap = new Button("Clear snap function", event -> gantt.setSnapJsFunction(null));
+		clearSnap.setId("snap-clear");
 
 		wrapper.setWidthFull();
 		wrapper.setMinHeight("0");
-		add(new HorizontalLayout(switchTheme, rebuildGrid), wrapper);
+		add(new HorizontalLayout(switchTheme, rebuildGrid, toggleGantt, toggleGrid, snapToQuarters,
+				snapToDefault, clearSnap), wrapper);
 	}
 
 	@Override

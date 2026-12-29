@@ -1,5 +1,6 @@
 package org.vaadin.tltv.gantt.it;
 
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -58,6 +59,44 @@ class CaptionGridPage {
 	void rebuildCaptionGrid() {
 		page.locator("#rebuild-grid").click();
 		waitForStableLayout();
+	}
+
+	/**
+	 * Detaches the component and attaches it again in another request, so that it
+	 * gets a new element in the browser.
+	 *
+	 * @param id "gantt" or "caption-grid"
+	 */
+	void reattach(String id) {
+		page.locator("#toggle-" + id).click();
+		assertThat(page.locator("#" + id)).hasCount(0);
+		page.locator("#toggle-" + id).click();
+		waitForStableLayout();
+	}
+
+	/** Clicks the button that sets the snap function: "js-function", "string" or "clear". */
+	void setSnapFunction(String type) {
+		page.locator("#snap-" + type).click();
+		waitForStableLayout();
+	}
+
+	/**
+	 * Calls the gantt's snap function with 10:08 as the start edge. The default
+	 * snapping in the context returns 00:00. Null without a snap function.
+	 */
+	String snappedDate() {
+		return (String) page.evaluate("""
+				() => document.querySelector('#gantt').snapFunction?.(new Date('2026-01-05T10:08:00Z'),
+					{ edge: 'start', snap: () => new Date('2026-01-05T00:00:00Z') }).toISOString() ?? null""");
+	}
+
+	/** Month and weekday names set to the gantt. */
+	String localizedNames() {
+		return (String) page.evaluate("""
+				() => {
+					const { monthNames, weekdayNames } = document.querySelector('#gantt');
+					return JSON.stringify({ monthNames, weekdayNames });
+				}""");
 	}
 
 	/** Scrolls the gantt with the mouse wheel to the bottom. Grid follows it. */

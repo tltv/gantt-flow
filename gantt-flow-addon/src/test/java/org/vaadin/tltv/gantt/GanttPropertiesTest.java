@@ -22,6 +22,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.vaadin.tltv.gantt.model.Resolution;
 
+import com.vaadin.flow.dom.JsFunction;
+
 /**
  * Tests for {@link Gantt} properties that are stored in the element and work
  * without attaching the component.
@@ -74,6 +76,23 @@ class GanttPropertiesTest {
         assertEquals("return context.snap(date);", gantt.getSnapFunction());
 
         gantt.setSnapFunction(" ");
+        assertNull(gantt.getSnapFunction());
+    }
+
+    @Test
+    void snapJsFunction() {
+        gantt.setSnapFunction("return date;");
+        gantt.setSnapJsFunction(JsFunction.of("return new Date($0);", 1));
+        assertEquals("return new Date($0);", gantt.getSnapFunction());
+
+        // the last one set is used
+        gantt.setSnapFunction("return date;");
+        assertEquals("return date;", gantt.getSnapFunction());
+
+        gantt.setSnapJsFunction(JsFunction.of("return d;").withArguments("d"));
+        assertEquals("return d;", gantt.getSnapFunction());
+
+        gantt.setSnapJsFunction(null);
         assertNull(gantt.getSnapFunction());
     }
 

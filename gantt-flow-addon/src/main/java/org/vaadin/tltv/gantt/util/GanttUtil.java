@@ -8,6 +8,8 @@ import java.util.Objects;
 
 import org.vaadin.tltv.gantt.model.Resolution;
 
+import com.vaadin.flow.component.contextmenu.ContextMenu;
+
 public class GanttUtil {
 
 	private static final String DATE_TIME_PATTERN = "yyyy-MM-dd'T'HH':'mm':'ss";
@@ -62,6 +64,22 @@ public class GanttUtil {
 		return parseDate(text);
 	}
 	
+	/**
+	 * Makes an opening context menu show its current items. A menu that is opened
+	 * again while it's still open, with a secondary click on another target, opens
+	 * before it gets the new items, and doesn't render them by itself.
+	 *
+	 * @param contextMenu Context menu whose items were changed before it opens
+	 */
+	public static void renderContextMenuItems(ContextMenu contextMenu) {
+		// A new menu has no items yet and renders them by itself. Otherwise these are the previous
+		// items, and the new ones are set later in the same server response, before the microtask.
+		contextMenu.getElement().executeJs("""
+				if (this.items) {
+					queueMicrotask(() => this.opened && this.requestContentUpdate());
+				}""");
+	}
+
 	public static LocalDateTime parseLocalDateTime(CharSequence text) {
 		return LocalDateTime.from(parseDateTime(text.subSequence(0, 19)));
 	}

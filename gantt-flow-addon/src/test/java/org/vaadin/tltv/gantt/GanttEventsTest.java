@@ -20,9 +20,11 @@ import org.vaadin.tltv.gantt.event.GanttDataChangeEvent.DataEvent;
 import org.vaadin.tltv.gantt.event.StepClickEvent;
 import org.vaadin.tltv.gantt.event.StepMoveEvent;
 import org.vaadin.tltv.gantt.event.StepResizeEvent;
+import org.vaadin.tltv.gantt.model.GanttTarget;
 import org.vaadin.tltv.gantt.model.Step;
 import org.vaadin.tltv.gantt.model.SubStep;
 
+import com.vaadin.flow.component.contextmenu.ContextMenu;
 import com.vaadin.flow.shared.Registration;
 
 /**
@@ -270,7 +272,7 @@ class GanttEventsTest extends AttachedGanttTestBase {
         List<StepClickEvent> events = new ArrayList<>();
         gantt.addStepClickListener(events::add);
 
-        tester.clickStep("b");
+        tester.clickStep("b", "2026-01-01T09:30:00");
 
         assertEquals(1, events.size());
         assertSame(b, events.get(0).getAnyStep());
@@ -283,10 +285,63 @@ class GanttEventsTest extends AttachedGanttTestBase {
         List<StepClickEvent> events = new ArrayList<>();
         gantt.addStepClickListener(events::add);
 
-        tester.clickStep("a1");
+        tester.clickStep("a1", "2026-01-01T09:30:00");
 
         assertSame(a1, events.get(0).getAnyStep());
         assertEquals(0, events.get(0).getIndex());
+    }
+
+    @Test
+    void stepClickHasClickedDate() {
+        List<StepClickEvent> events = new ArrayList<>();
+        gantt.addStepClickListener(events::add);
+
+        tester.clickStep("b", "2026-01-01T09:30:00");
+
+        assertEquals(LocalDateTime.of(2026, 1, 1, 9, 30), events.get(0).getDate());
+    }
+
+    @Test
+    void ganttClickHasRowUid() {
+        List<GanttClickEvent> events = new ArrayList<>();
+        gantt.addGanttClickListener(events::add);
+
+        tester.clickBackground(2, "c", "2026-01-05T13:00:00", 0);
+        tester.clickBackground(null, null, "2026-01-05T13:00:00", 0);
+
+        assertEquals("c", events.get(0).getRowUid());
+        assertNull(events.get(1).getIndex());
+        assertNull(events.get(1).getRowUid());
+    }
+
+    // context menu
+
+    @Test
+    void contextMenuBuilderReceivesTarget() {
+        List<GanttTarget> targets = new ArrayList<>();
+        ContextMenu contextMenu = gantt.addContextMenu((menu, target) -> {
+            targets.add(target);
+            menu.removeAll();
+            menu.addItem("Item");
+        });
+
+        tester.openContextMenu(0, "a", "a1", "2026-01-01T09:30:00");
+        tester.openContextMenu(1, "b", null, "2026-01-05T13:00:00");
+
+        assertEquals(List.of(new GanttTarget(0, "a", "a1", LocalDateTime.of(2026, 1, 1, 9, 30)),
+                new GanttTarget(1, "b", null, LocalDateTime.of(2026, 1, 5, 13, 0))), targets);
+        assertSame(gantt, contextMenu.getTarget());
+        assertEquals(1, contextMenu.getItems().size());
+    }
+
+    @Test
+    void contextMenuTargetIsEmptyOutsideOfContent() {
+        List<GanttTarget> targets = new ArrayList<>();
+        gantt.addContextMenu((menu, target) -> targets.add(target));
+
+        tester.openContextMenu(null, null, null, null);
+
+        assertEquals(List.of(new GanttTarget(null, null, null, null)), targets);
     }
 
     @Test
@@ -294,7 +349,7 @@ class GanttEventsTest extends AttachedGanttTestBase {
         List<StepClickEvent> events = new ArrayList<>();
         gantt.addStepClickListener(events::add).remove();
 
-        tester.clickStep("b");
+        tester.clickStep("b", "2026-01-01T09:30:00");
 
         assertTrue(events.isEmpty());
     }
@@ -304,7 +359,7 @@ class GanttEventsTest extends AttachedGanttTestBase {
         List<GanttClickEvent> events = new ArrayList<>();
         gantt.addGanttClickListener(events::add);
 
-        tester.clickBackground(2, "2026-01-05T13:00:00", 2);
+        tester.clickBackground(2, "c", "2026-01-05T13:00:00", 2);
 
         assertEquals(1, events.size());
         GanttClickEvent event = events.get(0);
@@ -319,7 +374,7 @@ class GanttEventsTest extends AttachedGanttTestBase {
         List<GanttClickEvent> events = new ArrayList<>();
         gantt.addGanttClickListener(events::add).remove();
 
-        tester.clickBackground(0, "2026-01-05T13:00:00", 0);
+        tester.clickBackground(0, "a", "2026-01-05T13:00:00", 0);
 
         assertTrue(events.isEmpty());
     }

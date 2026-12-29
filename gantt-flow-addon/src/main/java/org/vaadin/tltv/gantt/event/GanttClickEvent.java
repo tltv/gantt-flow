@@ -13,21 +13,30 @@ import com.vaadin.flow.component.EventData;
 public class GanttClickEvent extends ComponentEvent<Gantt> {
 
 	private final Integer index;
+	private final String rowUid;
 	private final Integer button;
 	private final LocalDateTime date;
 	
 	public GanttClickEvent(Gantt source, boolean fromClient, 
 			@EventData("event.detail.index") Integer index,
+			@EventData("event.detail.rowUid") String rowUid,
 			@EventData("event.detail.date") String date,
 			@EventData("event.detail.event.button") Integer button) {
 		super(source, fromClient);
 		this.index = index;
+		this.rowUid = rowUid;
 		this.button = button;
 		this.date = GanttUtil.parseLocalDateTime(date);
 	}
 
+	/** Returns zero based index of the clicked row, or null below the rows. */
 	public Integer getIndex() {
 		return index;
+	}
+
+	/** Returns UID of the clicked row's step, or null below the rows. */
+	public String getRowUid() {
+		return rowUid;
 	}
 
 	public Integer getButton() {

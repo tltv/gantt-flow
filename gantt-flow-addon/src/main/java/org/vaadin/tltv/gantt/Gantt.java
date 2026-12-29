@@ -53,6 +53,7 @@ import org.vaadin.tltv.gantt.event.StepMoveEvent;
 import org.vaadin.tltv.gantt.event.StepResizeEvent;
 import org.vaadin.tltv.gantt.event.GanttDataChangeEvent.DataEvent;
 import org.vaadin.tltv.gantt.model.GanttStep;
+import org.vaadin.tltv.gantt.model.GanttTarget;
 import org.vaadin.tltv.gantt.model.Resolution;
 import org.vaadin.tltv.gantt.model.Step;
 import org.vaadin.tltv.gantt.model.SubStep;
@@ -63,6 +64,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentEventListener;
 import com.vaadin.flow.component.HasSize;
 import com.vaadin.flow.component.Tag;
+import com.vaadin.flow.component.contextmenu.ContextMenu;
 import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.dependency.JsModule;
 import com.vaadin.flow.component.dependency.NpmPackage;
@@ -73,13 +75,14 @@ import com.vaadin.flow.data.provider.hierarchy.TreeData;
 import com.vaadin.flow.data.provider.hierarchy.TreeDataProvider;
 import com.vaadin.flow.data.renderer.LitRenderer;
 import com.vaadin.flow.dom.ElementEffect;
+import com.vaadin.flow.dom.JsFunction;
+import com.vaadin.flow.function.SerializableBiConsumer;
 import com.vaadin.flow.function.SerializableConsumer;
-import com.vaadin.flow.internal.JacksonUtils;
 import com.vaadin.flow.shared.Registration;
 import com.vaadin.flow.signals.local.ListSignal;
 
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Gantt is a component that shows Gantt chart which is by definition
@@ -90,11 +93,11 @@ import tools.jackson.databind.node.ArrayNode;
  * which has Hour, Day, Week, Month and Year resolutions. Resolution, date range, language
  * and timezone can be changed with the public API.
  * <p>
- * Gantt component uses 'tltv-gantt-element' and 'tltv'timeline.element' web
+ * Gantt component uses 'tltv-gantt-element' and 'tltv-timeline-element' web
  * components.
  */
 @Tag("gantt-element")
-@NpmPackage(value = "tltv-gantt-element", version = "1.1.5")
+@NpmPackage(value = "tltv-gantt-element", version = "1.1.6")
 @NpmPackage(value = "tltv-timeline-element", version = "1.1.5")
 @JsModule("tltv-gantt-element")
 @JsModule("./gantt-caption-grid.js")
@@ -104,7 +107,21 @@ public class Gantt extends Component implements HasSize {
 
 	private static final String STEP_CAPTION_OVERFLOW_ATTRIBUTE = "step-caption-overflow";
 
+	/**
+	 * Called by the context menu when it's about to open. Returns the target
+	 * without its step element, which can't be sent to the server. The point is in
+	 * the detail of Vaadin's own event, and in the event itself for others (see
+	 * {@link ContextMenu#setOpenOnClick(boolean)}).
+	 */
+	private static final String CONTEXT_MENU_DETAIL_JS = """
+			this.getContextMenuBeforeOpenDetail = e => {
+				const { index = null, rowUid = null, uid = null, date = null } =
+					this.getTargetAt(e.detail?.x ?? e.clientX, e.detail?.y ?? e.clientY) ?? {};
+				return { index, rowUid, uid, date };
+			};""";
+
 	private Grid<Step> captionGrid;
+	private Registration captionGridScrollRegistration;
 	private Registration captionGridDataChangeListener;
 	private Registration captionGridColumnResizeListener;
 	private Registration captionTreeGridExpandListener;
@@ -119,6 +136,8 @@ public class Gantt extends Component implements HasSize {
 	private boolean clientDecidedParent;
 	private String clientDecidedParentUid;
 	private String snapFunction;
+	/* Set instead of snapFunction when snapping is set as a JsFunction. */
+	private JsFunction snapJsFunction;
 
 	/**
 	 * Default constructor with default settings. Sets locale to match
@@ -127,7 +146,10 @@ public class Gantt extends Component implements HasSize {
 	public Gantt() {
 		setupDefaults();
 		// a function can't be a synchronized property, so set it again on every attach
-		addAttachListener(event -> applySnapFunction());
+		addAttachListener(event -> {
+			applySnapFunction();
+			getElement().executeJs(CONTEXT_MENU_DETAIL_JS);
+		});
 		// let server handle DOM updates for moves between rows
 		getElement().setProperty("posponedMoveDOMChanges", true);
 		addListener(StepMoveEvent.class, event -> {
@@ -601,11 +623,35 @@ public class Gantt extends Component implements HasSize {
 	 * gantt.setSnapFunction("return context.edge === 'start' ? context.snap(date) : date;");
 	 * </pre>
 	 * 
-	 * The code is run as is, so never build it from user input.
-	 * <code>null</code> restores the default snapping.
+	 * The code is run as is, so never build it from user input. To use values from
+	 * the server, see {@link #setSnapJsFunction(JsFunction)}. <code>null</code>
+	 * restores the default snapping.
 	 */
 	public void setSnapFunction(String functionBody) {
 		this.snapFunction = functionBody == null || functionBody.isBlank() ? null : functionBody;
+		this.snapJsFunction = null;
+		if (isAttached()) {
+			applySnapFunction();
+		}
+	}
+
+	/**
+	 * Set custom snapping like {@link #setSnapFunction(String)}, with values from
+	 * the server as captures <code>$0</code>, <code>$1</code>, ... of the function.
+	 * The arguments are named <code>date</code> and <code>context</code>, unless
+	 * the function has names of its own. For example, to snap to 15 minutes:
+	 * 
+	 * <pre>
+	 * gantt.setSnapJsFunction(JsFunction.of("return new Date(Math.round(date.getTime() / $0) * $0);",
+	 * 		Duration.ofMinutes(15).toMillis()));
+	 * </pre>
+	 * 
+	 * <code>null</code> restores the default snapping.
+	 */
+	public void setSnapJsFunction(JsFunction function) {
+		this.snapFunction = null;
+		this.snapJsFunction = function == null || !function.getArgumentNames().isEmpty() ? function
+				: function.withArguments("date", "context");
 		if (isAttached()) {
 			applySnapFunction();
 		}
@@ -613,14 +659,18 @@ public class Gantt extends Component implements HasSize {
 
 	/**
 	 * Get the body of the custom snapping function set with
-	 * {@link #setSnapFunction(String)}, or <code>null</code> for the default
+	 * {@link #setSnapFunction(String)} or {@link #setSnapJsFunction(JsFunction)}, or <code>null</code> for the default
 	 * snapping.
 	 */
 	public String getSnapFunction() {
-		return snapFunction;
+		return snapJsFunction != null ? snapJsFunction.getBody() : snapFunction;
 	}
 
 	private void applySnapFunction() {
+		if (snapJsFunction != null) {
+			getElement().executeJs("this.snapFunction = $0;", snapJsFunction);
+			return;
+		}
 		getElement().executeJs("this.snapFunction = $0 ? new Function('date', 'context', $0) : undefined;",
 				snapFunction);
 	}
@@ -1113,20 +1163,12 @@ public class Gantt extends Component implements HasSize {
 	}
 
 	private void setupByLocale() {
-		setArrayProperty("monthNames", new DateFormatSymbols(getLocale()).getMonths());
-		setArrayProperty("weekdayNames", new DateFormatSymbols(getLocale()).getWeekdays());
+		getElement().setPropertyList("monthNames", List.of(new DateFormatSymbols(getLocale()).getMonths()));
+		getElement().setPropertyList("weekdayNames", List.of(new DateFormatSymbols(getLocale()).getWeekdays()));
 		
 		// First day of week (1 = sunday, 2 = monday)
 		final java.util.Calendar cal = new GregorianCalendar(getLocale());
 		getElement().setProperty("firstDayOfWeek", cal.getFirstDayOfWeek());
-	}
-
-	private void setArrayProperty(String name, String[] array) {
-		final ArrayNode jsonArray = JacksonUtils.createArrayNode();
-		for (int index = 0; index < array.length; index++) {
-			jsonArray.add(array[index]);
-		}
-		getElement().executeJs("this." + name + " = $0;", jsonArray);
 	}
 
 	/**
@@ -1439,6 +1481,44 @@ public class Gantt extends Component implements HasSize {
     	getElement().callJsFunction("updateSize");
     }
     
+	/**
+	 * Adds dynamic context menu for the background and the steps. It opens with the
+	 * secondary mouse button or a long touch. Builder is responsible for rebuilding
+	 * the context menu items for the given target each time before the menu opens.
+	 * <p>
+	 * Sub steps, and steps, with a context menu of their own (see
+	 * {@link StepElement#addContextMenu}) open that instead.
+	 *
+	 * @param builder Context menu builder with {@link ContextMenu} instance to
+	 *                build and the target where it was opened. Not null.
+	 * @return the added context menu
+	 */
+	public ContextMenu addContextMenu(SerializableBiConsumer<ContextMenu, GanttTarget> builder) {
+		Objects.requireNonNull(builder, "builder must not be null");
+		ContextMenu contextMenu = new ContextMenu() {
+			@Override
+			protected boolean onBeforeOpenMenu(ObjectNode eventDetail) {
+				builder.accept(this, toGanttTarget(eventDetail));
+				GanttUtil.renderContextMenuItems(this);
+				return super.onBeforeOpenMenu(eventDetail);
+			}
+		};
+		contextMenu.setTarget(this);
+		return contextMenu;
+	}
+
+	private static GanttTarget toGanttTarget(JsonNode detail) {
+		JsonNode index = detail.path("index");
+		String date = textOrNull(detail, "date");
+		return new GanttTarget(index.isNumber() ? index.asInt() : null, textOrNull(detail, "rowUid"),
+				textOrNull(detail, "uid"), date != null ? GanttUtil.parseLocalDateTime(date) : null);
+	}
+
+	private static String textOrNull(JsonNode data, String key) {
+		JsonNode value = data.path(key);
+		return value.isString() ? value.asString() : null;
+	}
+
 	public Registration addGanttClickListener(ComponentEventListener<GanttClickEvent> listener) {
 		return addListener(GanttClickEvent.class, listener);
 	}
@@ -1803,8 +1883,7 @@ public class Gantt extends Component implements HasSize {
 				var treeData = getCaptionTreeGrid().getTreeData();
 				syncParentsRecursively(treeData, treeData.getRootItems(), null, true);
 			}
-			getElement().executeJs("window.Vaadin.Flow.tltvGanttCaptionGrid.unregister(this)");
-			getElement().executeJs("this.alwaysShowHorizontalScrollbar = false;");
+			captionGridScrollRegistration.remove();
 			captionGrid = null;
 			updateParentUids();
 		}
@@ -1832,10 +1911,16 @@ public class Gantt extends Component implements HasSize {
 
 	/**
 	 * Registers the caption grid's table as the gantt's scroll element and keeps
-	 * the grid in line with the gantt. See gantt-caption-grid.js.
+	 * the grid in line with the gantt. See gantt-caption-grid.js. Both elements
+	 * register, as either of them can be detached and get a new element in the
+	 * browser when attached again. The other one is null if it's not attached.
 	 */
 	private void registerCaptionGridScrollElement(Grid<Step> grid) {
-		getElement().executeJs("window.Vaadin.Flow.tltvGanttCaptionGrid.register(this, $0)", grid);
+		captionGridScrollRegistration = Registration.combine(
+				getElement().addJsInitializer(
+						"return $0 && window.Vaadin.Flow.tltvGanttCaptionGrid.register(this, $0);", grid.getElement()),
+				grid.getElement().addJsInitializer(
+						"return $0 && window.Vaadin.Flow.tltvGanttCaptionGrid.register($0, this);", getElement()));
 	}
 
 	private void refreshForHorizontalScrollbar() {

@@ -56,20 +56,34 @@ public class GanttTester extends ComponentTester<Gantt> {
     }
 
     /** Simulates the user clicking a step or sub step. */
-    public void clickStep(String uid) {
+    public void clickStep(String uid, String date) {
         ensureComponentIsUsable();
         ObjectNode data = JacksonUtils.createObjectNode();
         data.put("event.detail.uid", uid);
+        data.put("event.detail.date", date);
         fireDomEvent("ganttStepClick", data);
     }
 
     /** Simulates the user clicking the background of the given row. */
-    public void clickBackground(int index, String date, int button) {
+    public void clickBackground(Integer index, String rowUid, String date, int button) {
         ensureComponentIsUsable();
         ObjectNode data = JacksonUtils.createObjectNode();
         data.put("event.detail.index", index);
+        data.put("event.detail.rowUid", rowUid);
         data.put("event.detail.date", date);
         data.put("event.detail.event.button", button);
         fireDomEvent("ganttBackgroundClick", data);
+    }
+
+    /** Simulates the user opening the context menu. Values are null like in the client. */
+    public void openContextMenu(Integer index, String rowUid, String uid, String date) {
+        ensureComponentIsUsable();
+        ObjectNode data = JacksonUtils.createObjectNode();
+        ObjectNode detail = data.putObject("event.detail");
+        detail.put("index", index);
+        detail.put("rowUid", rowUid);
+        detail.put("uid", uid);
+        detail.put("date", date);
+        fireDomEvent("vaadin-context-menu-before-open", data);
     }
 }

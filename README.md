@@ -374,7 +374,7 @@ Add the dependency from Maven Central:
 <dependency>
     <groupId>io.github.tltv</groupId>
     <artifactId>gantt-flow-addon</artifactId>
-    <version>25.3.2</version>
+    <version>25.3.3</version>
 </dependency>
 ```
 
@@ -407,8 +407,8 @@ Building the component and demo in production mode and running it:
 3. Run `mvn jetty:run-war`
 
 Releasing:
-1. Set the release version in the poms and README.md and commit, e.g. `mvn versions:set -DnewVersion=25.3.2 -DprocessAllModules=true -DgenerateBackupPoms=false`
-2. Push a matching tag, e.g. `git tag -a 25.3.2 -m 25.3.2 && git push --follow-tags`. The Publish workflow builds, tests and publishes `io.github.tltv:gantt-flow-addon` to Maven Central, and Vaadin Directory picks up the new version from there.
+1. Set the release version in the poms and README.md and commit, e.g. `mvn versions:set -DnewVersion=25.3.3 -DprocessAllModules=true -DgenerateBackupPoms=false`
+2. Push a matching tag, e.g. `git tag -a 25.3.3 -m 25.3.3 && git push --follow-tags`. The Publish workflow builds, tests and publishes `io.github.tltv:gantt-flow-addon` to Maven Central, and Vaadin Directory picks up the new version from there.
 
 ## License
 MIT - Tomi Virtanen

@@ -9,8 +9,10 @@ import java.time.format.TextStyle;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.TimeZone;
@@ -69,6 +71,8 @@ public class GanttDemoView extends VerticalLayout {
 	private FlexLayout scrollWrapper;
 	private Grid<Step> grid;
 	private TreeGrid<Step> treeGrid;
+	/* Parents of the child steps in the latest TreeGrid, see restoreHierarchy. */
+	private final Map<Step, Step> rememberedParents = new HashMap<>();
 	
 	private DatePicker startDateField;
 	private DatePicker endDateField;
@@ -115,6 +119,46 @@ public class GanttDemoView extends VerticalLayout {
 		treeGrid.setWidth("20%");
 		treeGrid.setAllRowsVisible(true);
 		treeGrid.getStyle().set("--gantt-caption-grid-row-height", "40px");
+	}
+
+	/**
+	 * Remembers the TreeGrid's hierarchy before the TreeGrid is removed. Collapsed
+	 * steps are expanded, as their child steps would otherwise be lost from the
+	 * Gantt.
+	 */
+	private void rememberHierarchy() {
+		rememberedParents.clear();
+		rememberChildren(treeGrid.getTreeData().getRootItems());
+	}
+
+	private void rememberChildren(List<Step> parents) {
+		for (Step parent : parents) {
+			List<Step> children = treeGrid.getTreeData().getChildren(parent);
+			if (!children.isEmpty()) {
+				treeGrid.expand(parent);
+				children.forEach(child -> rememberedParents.put(child, parent));
+				rememberChildren(children);
+			}
+		}
+	}
+
+	/**
+	 * Restores the remembered hierarchy before a new TreeGrid is built. A step gets
+	 * its parent back only if it's still in the parent's branch, right below the
+	 * parent or its other descendants. Otherwise it becomes a root step, so the
+	 * current order of the rows never changes.
+	 */
+	private void restoreHierarchy() {
+		Step previous = null;
+		for (Step step : gantt.getStepsList()) {
+			Step remembered = rememberedParents.get(step);
+			Step parent = remembered == null ? null : previous;
+			while (parent != null && !parent.equals(remembered)) {
+				parent = parent.getParent();
+			}
+			step.setParent(parent);
+			previous = step;
+		}
 	}
 
 	private Gantt createGantt() {
@@ -630,6 +674,7 @@ public class GanttDemoView extends VerticalLayout {
 		MenuItem showCaptionTreeGrid = menuView.getSubMenu().addItem("Show Caption TreeGrid");
 		showCaptionGrid.addClickListener(event -> {
 			if(treeGrid != null) {
+				rememberHierarchy();
 				treeGrid.removeFromParent();
 				treeGrid = null;
 				showCaptionTreeGrid.setChecked(false);
@@ -654,9 +699,11 @@ public class GanttDemoView extends VerticalLayout {
 				showCaptionGrid.setChecked(false);
 			}
 			if(event.getSource().isChecked()) {
+				restoreHierarchy();
 				buildCaptionTreeGrid();
 				scrollWrapper.addComponentAsFirst(treeGrid);
 			} else {
+				rememberHierarchy();
 				gantt.removeCaptionGrid();
 				scrollWrapper.remove(treeGrid);
 				treeGrid = null;

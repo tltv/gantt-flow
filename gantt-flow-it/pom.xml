@@ -16,8 +16,8 @@
     <properties>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
-        <vaadin.version>25.3.7</vaadin.version>
-        <jetty.version>12.1.4</jetty.version>
+        <vaadin.version>25.3.11</vaadin.version>
+        <jetty.version>12.1.16</jetty.version>
         <playwright.version>1.65.1</playwright.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.deploy.skip>true</maven.deploy.skip>

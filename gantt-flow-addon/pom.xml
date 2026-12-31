@@ -15,7 +15,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
-        <vaadin.version>25.3.7</vaadin.version>
+        <vaadin.version>25.3.11</vaadin.version>
     </properties>
     
     <description>Gantt chart component for Vaadin Flow.</description>
@@ -135,7 +135,7 @@
 			<plugin>
 			    <groupId>org.apache.maven.plugins</groupId>
 			    <artifactId>maven-jar-plugin</artifactId>
-			    <version>3.2.2</version>
+			    <version>3.5.1</version>
 			    <configuration>
 			        <archive>
 			            <index>true</index>

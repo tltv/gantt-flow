@@ -91,6 +91,19 @@ class StepMoveIT {
 		assertEquals(List.of(), pageErrors, "page errors");
 	}
 
+	@ParameterizedTest(name = "caption grid: {0}")
+	@ValueSource(strings = { "none", "tree" })
+	void branchWithOneChildMovesDown(String grid) {
+		page.navigate(BASE_URL + "step-move?grid=" + grid);
+		gantt.waitUntilStable();
+		originalSteps = gantt.getSteps();
+
+		dragStep("a1", "a1x"); // the last row of the branch is over a2
+		assertMoved("a", "a2", "a1", "a1x", "b", "c", "c1", "c2", "d");
+
+		assertEquals(List.of(), pageErrors, "page errors");
+	}
+
 	private void dragStep(String uid, String targetUid) {
 		gantt.dragStep(uid, targetUid);
 		moves++;

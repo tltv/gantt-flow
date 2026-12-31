@@ -956,6 +956,11 @@ public class Gantt extends Component implements HasSize {
 					reset();
 					return;
 				}
+				if (fromClient) {
+					moveWithRows(targetStepUid, moveStep, flatSubTree.stream().filter(this::contains).toList());
+					fireDataChangeEvent(DataEvent.STEP_MOVE, Stream.of(moveStep));
+					return;
+				}
 			} else if (fromClient) {
 				if (moveBranchByParents(targetStepUid, moveStep)) {
 					fireDataChangeEvent(DataEvent.STEP_MOVE, Stream.of(moveStep));
@@ -963,10 +968,6 @@ public class Gantt extends Component implements HasSize {
 				return;
 			}
 			doMoveStep(fromIndex, targetStepUid, moveStep);
-
-			if(fromClient) {
-        		fireDataChangeEvent(DataEvent.STEP_MOVE, Stream.of(moveStep));
-			}
         }
     }
 
@@ -983,14 +984,24 @@ public class Gantt extends Component implements HasSize {
 			reset();
 			return false;
 		}
+		moveWithRows(targetStepUid, moveStep, branch);
+		applyClientDecidedParent(moveStep);
+		updateParentUids();
+		return true;
+	}
+
+	/*
+	 * Moves the step to the target step's row and the given rows right after it.
+	 * Done as a single change of the steps signal: Flow's client can put elements
+	 * in a wrong order when the same children are moved by several changes in one
+	 * response.
+	 */
+	private void moveWithRows(String targetStepUid, Step moveStep, List<Step> rows) {
 		List<Step> order = new ArrayList<>(getStepsList());
 		int toIndex = indexOf(targetStepUid);
 		order.remove(moveStep);
 		order.add(toIndex, moveStep);
-		reorderRowsAfter(order, moveStep, branch);
-		applyClientDecidedParent(moveStep);
-		updateParentUids();
-		return true;
+		reorderRowsAfter(order, moveStep, rows);
 	}
 
 	/*
@@ -1792,7 +1803,9 @@ public class Gantt extends Component implements HasSize {
 			List<Step> oldFlatSubTree = getFlatSubTreeRecursively(treeData, step);
 			var stepList = getStepsList();
 			prevNewSibling = stepList.get(index - 1);
-			nextNewSibling = (stepList.size() > (index + 1)) ? getStepsList().get(index + 1) : null;
+			// the step's visible child rows are already moved with it
+			nextNewSibling = stepList.stream().skip(index + 1L).filter(row -> !oldFlatSubTree.contains(row))
+					.findFirst().orElse(null);
 			if (!oldFlatSubTree.contains(prevNewSibling)) {
 				if (nextNewSibling == null) {
 					// moved to the bottom: last root step
